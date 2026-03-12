@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEAFMIRROR 2.0</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&display=swap');
+:root{
+  --bg:#f4f3f0;--paper:#fafaf8;--ink:#0e0e0e;--ink-mid:#555550;--ink-faint:#b8b8b2;
+  --rule:#ddddd8;--sim-mark:#c0392b;--sim-faint:rgba(192,57,43,0.07);
+  --aid-mark:#b07020;--aid-faint:rgba(176,112,32,0.07);--ok:#2a7a4a
+}
+body.dark{
+  --bg:#111110;--paper:#1a1a18;--ink:#d8d8d0;--ink-mid:#747470;--ink-faint:#383834;
+  --rule:#252522;--sim-mark:#c84030;--sim-faint:rgba(200,64,48,0.08);
+  --aid-mark:#c88030;--aid-faint:rgba(200,128,48,0.08);--ok:#3a9a5a
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;transition:background-color .3s,border-color .3s,color .3s}
+html{font-size:13px}
+body{background:var(--bg);color:var(--ink);font-family:'IBM Plex Mono',monospace;min-height:100vh;cursor:crosshair}
+.app{max-width:900px;margin:0 auto;padding:0 40px 120px}
+
+/* ── THEME TOGGLE ── */
+.theme-toggle{position:fixed;top:20px;right:24px;z-index:200;background:var(--paper);
+  border:1px solid var(--rule);color:var(--ink-faint);font-family:'IBM Plex Mono',monospace;
+  font-size:9px;letter-spacing:.2em;padding:6px 12px;cursor:crosshair;text-transform:uppercase}
+.theme-toggle:hover{color:var(--ink);border-color:var(--ink-mid)}
+
+/* ── HEADER ── */
+header{padding:64px 0 20px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;align-items:flex-end}
+.brand{font-weight:700;font-size:clamp(28px,5vw,48px);letter-spacing:-.03em;line-height:1}
+.brand em{font-style:italic;font-weight:300;color:var(--ink-mid)}
+.brand sup{font-size:.35em;font-weight:600;letter-spacing:.1em;vertical-align:super;color:var(--sim-mark)}
+.header-meta{font-size:10px;letter-spacing:.12em;color:var(--ink-faint);margin-top:8px;font-weight:300}
+.header-right{text-align:right;font-size:10px;color:var(--ink-faint);letter-spacing:.08em;line-height:1.8;font-weight:300}
+
+/* ── TWO DOORS ── */
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--rule);border:1px solid var(--rule);border-top:none;margin-bottom:2px}
+.door{background:var(--paper);padding:36px 32px;cursor:crosshair;position:relative;
+  transition:background .2s}
+.door:hover{background:var(--bg)}
+.door.active{background:var(--bg);outline:2px solid var(--ink);outline-offset:-2px}
+.door-num{font-size:8px;font-weight:700;letter-spacing:.3em;color:var(--ink-faint);margin-bottom:16px}
+.door-title{font-size:16px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-bottom:10px}
+.door-sub{font-size:10px;font-weight:300;color:var(--ink-mid);line-height:1.6;letter-spacing:.04em}
+.door-arrow{position:absolute;bottom:24px;right:28px;font-size:18px;color:var(--ink-faint);
+  transition:transform .2s,color .2s}
+.door:hover .door-arrow{transform:translateX(4px);color:var(--ink)}
+.door.active .door-arrow{color:var(--ink)}
+.door-divider{width:1px;background:var(--rule);display:flex;align-items:center;justify-content:center}
+.door-or{font-size:8px;letter-spacing:.25em;color:var(--ink-faint);background:var(--paper);padding:4px 0;writing-mode:vertical-rl}
+
+/* ── PANELS (shown/hidden) ── */
+.panel{display:none;border:1px solid var(--rule);border-top:none;margin-bottom:2px}
+.panel.open{display:block}
+
+/* ── PANEL A: NO AUDIOGRAM ── */
+/* sub-nav */
+.subnav{display:flex;gap:1px;background:var(--rule);border-bottom:1px solid var(--rule)}
+.subnav-btn{flex:1;background:var(--paper);border:none;padding:11px;font-family:'IBM Plex Mono',monospace;
+  font-size:9px;font-weight:600;letter-spacing:.2em;color:var(--ink-faint);cursor:crosshair;text-transform:uppercase}
+.subnav-btn:hover{color:var(--ink)}
+.subnav-btn.on{color:var(--ink);border-bottom:2px solid var(--ink);background:var(--bg)}
+
+/* path hint */
+.path-hint{font-size:9px;font-weight:300;letter-spacing:.12em;color:var(--ink-faint);
+  padding:0 0 14px;font-style:italic}
+
+/* preset gallery */
+.subpanel{display:none;padding:24px}
+.subpanel.on{display:block}
+
+.preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.preset-card{background:var(--bg);border:1px solid var(--rule);padding:16px 14px;cursor:crosshair;
+  position:relative;transition:border-color .15s,background .15s}
+.preset-card:hover{border-color:var(--ink-mid);background:var(--paper)}
+.preset-card.sel{border-color:var(--ink);background:var(--paper)}
+.preset-card.sel::after{content:'✓';position:absolute;top:10px;right:12px;
+  font-size:10px;font-weight:700;color:var(--ink)}
+.preset-tag{font-size:7px;font-weight:700;letter-spacing:.25em;color:var(--ink-faint);
+  text-transform:uppercase;margin-bottom:8px}
+.preset-name{font-size:11px;font-weight:600;letter-spacing:-.01em;line-height:1.3;margin-bottom:6px}
+.preset-desc{font-size:9px;font-weight:300;color:var(--ink-mid);line-height:1.6;letter-spacing:.04em}
+/* mini audiogram bars inside card */
+.preset-bars{display:flex;align-items:flex-end;gap:2px;height:28px;margin-top:10px}
+.p-bar{flex:1;min-height:1px;background:var(--ink);opacity:.25;border-radius:0}
+.p-bar.nr{background:var(--sim-mark);opacity:.6}
+
+/* type builder */
+.builder{padding:24px;display:flex;flex-direction:column;gap:20px}
+.builder-row{display:grid;grid-template-columns:140px 1fr;align-items:center;gap:16px}
+.builder-label{font-size:9px;font-weight:700;letter-spacing:.2em;color:var(--ink-faint);text-transform:uppercase}
+.builder-opts{display:flex;gap:4px}
+.b-btn{background:var(--bg);border:1px solid var(--rule);padding:7px 12px;
+  font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;letter-spacing:.12em;
+  color:var(--ink-faint);cursor:crosshair;text-transform:uppercase}
+.b-btn:hover{border-color:var(--ink-mid);color:var(--ink)}
+.b-btn.on{background:var(--paper);border-color:var(--ink);color:var(--ink)}
+.builder-apply{align-self:flex-end;background:var(--ink);color:var(--bg);border:none;
+  padding:11px 24px;font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:700;
+  letter-spacing:.22em;cursor:crosshair;text-transform:uppercase}
+.builder-apply:hover{opacity:.85}
+
+/* ── PANEL B: HAS AUDIOGRAM ── */
+.section-head{font-size:8px;font-weight:700;letter-spacing:.3em;color:var(--ink-faint);
+  padding:10px 16px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center}
+.form-hint{font-size:9px;font-weight:300;letter-spacing:.06em;color:var(--ink-faint);
+  padding:12px 16px;border-bottom:1px solid var(--rule);line-height:1.7}
+.form-hint strong{color:var(--ink-mid);font-weight:600}
+.symbol-legend{display:flex;gap:18px;padding:9px 16px;border-bottom:1px solid var(--rule);
+  background:var(--bg);flex-wrap:wrap}
+.sym-item{display:flex;align-items:center;gap:5px;font-size:8px;letter-spacing:.1em;color:var(--ink-faint)}
+.sym-badge{font-size:11px;font-weight:700;width:14px;text-align:center;color:var(--ink)}
+.sym-bc{color:var(--ink-mid)}
+.form-grid{display:grid;grid-template-columns:90px repeat(8,1fr);background:var(--rule);gap:1px}
+.form-cell{background:var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px}
+.form-cell.hdr{font-size:8px;font-weight:700;letter-spacing:.12em;color:var(--ink-faint);text-align:center;line-height:1.5}
+.form-cell.ear-lbl{font-size:9px;font-weight:700;align-items:flex-start;padding-left:14px;justify-content:center}
+.ear-l{color:var(--ink)}.ear-r{color:var(--ink-mid)}
+.form-cell input[type=number]{width:46px;background:var(--bg);border:1px solid var(--rule);
+  color:var(--ink);font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;
+  text-align:center;padding:5px 2px;cursor:crosshair;-moz-appearance:textfield;appearance:textfield}
+.form-cell input[type=number]::-webkit-inner-spin-button,
+.form-cell input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none}
+.form-cell input[type=number]:focus{outline:none;border-color:var(--ink-mid);background:var(--paper)}
+.form-cell input.has-val{border-color:var(--ink-mid)}
+.form-cell input.is-nr{border-color:var(--sim-mark);color:var(--sim-mark);background:var(--sim-faint)}
+.form-sub{font-size:7px;color:var(--ink-faint);margin-top:3px}
+.nr-btn{background:none;border:1px solid var(--rule);color:var(--ink-faint);
+  font-family:'IBM Plex Mono',monospace;font-size:7px;letter-spacing:.1em;
+  padding:2px 4px;cursor:crosshair;width:46px;text-align:center}
+.nr-btn:hover{border-color:var(--sim-mark);color:var(--sim-mark)}
+.nr-btn.active{background:var(--sim-faint);border-color:var(--sim-mark);color:var(--sim-mark);font-weight:700}
+.form-actions{display:flex;gap:1px;background:var(--rule);border-top:1px solid var(--rule)}
+.form-btn{flex:1;background:var(--paper);border:none;padding:13px;font-family:'IBM Plex Mono',monospace;
+  font-size:9px;font-weight:700;letter-spacing:.22em;color:var(--ink-faint);cursor:crosshair;text-transform:uppercase}
+.form-btn:hover{color:var(--ink)}
+.form-btn.primary{color:var(--ink);border-top:2px solid var(--ink)}
+.form-btn.primary:hover{background:var(--bg)}
+.form-btn.danger{color:var(--sim-mark);opacity:.5}
+.form-btn.danger:hover{opacity:1}
+.form-err{font-size:8px;letter-spacing:.15em;color:var(--sim-mark);padding:8px 16px;
+  border-top:1px solid var(--rule);display:none}
+.form-err.on{display:block}
+
+/* ── SHARE STRIP ── */
+
+/* ── PROFILE LABEL ── */
+.profile-label{display:none;border:1px solid var(--rule);border-top:none;background:var(--paper);
+  padding:10px 16px;gap:10px;align-items:center;margin-bottom:2px}
+.profile-label.on{display:flex}
+
+/* ── DATA STRIP ── */
+.data-strip{display:grid;grid-template-columns:1fr 1fr;background:var(--rule);gap:1px;
+  border:1px solid var(--rule);border-top:none;margin-bottom:2px}
+.hide{display:none!important}
+.ear-panel{background:var(--paper);padding:18px 22px}
+.ear-head{font-size:9px;font-weight:700;letter-spacing:.28em;color:var(--ink-faint);
+  margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.loss-badge{font-size:7px;font-weight:700;letter-spacing:.15em;padding:2px 7px;border:1px solid;text-transform:uppercase}
+.loss-normal{color:var(--ok);border-color:var(--ok)}
+.loss-mild{color:#888840;border-color:#888840}
+.loss-moderate{color:#b06020;border-color:#b06020}
+.loss-severe{color:var(--sim-mark);border-color:var(--sim-mark)}
+.loss-profound{color:var(--sim-mark);border-color:var(--sim-mark);background:var(--sim-faint)}
+.bar-row{display:flex;align-items:flex-end;gap:4px;height:56px;margin-bottom:8px}
+.bar-wrap{display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end}
+.bar{width:100%;min-height:2px;background:var(--ink);opacity:.12;transition:height .4s ease}
+.bar.on{opacity:.65}.bar.nr{opacity:1;background:var(--sim-mark)}
+.bar-hz{font-size:7px;color:var(--ink-faint);margin-top:3px}
+.ear-pta{font-size:9px;color:var(--ink-faint);font-weight:300;letter-spacing:.1em;margin-top:4px}
+.ear-pta strong{color:var(--ink);font-weight:600}
+
+/* ── PROFILE LABEL ── */
+.profile-label{border:1px solid var(--rule);border-top:none;background:var(--paper);
+  padding:8px 16px;font-size:9px;color:var(--ink-mid);letter-spacing:.1em;font-weight:300;
+  display:none;justify-content:space-between;align-items:center}
+.profile-label.on{display:flex}
+.profile-label strong{color:var(--ink);font-weight:600}
+.profile-edit{background:none;border:1px solid var(--rule);color:var(--ink-faint);
+  font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.18em;padding:4px 9px;cursor:crosshair}
+.profile-edit:hover{color:var(--ink);border-color:var(--ink-mid)}
+
+/* ── ASYM WARNING ── */
+.asym-warn{border:1px solid var(--sim-mark);border-top:none;background:var(--sim-faint);
+  padding:9px 16px;margin-bottom:2px;font-size:9px;color:var(--sim-mark);
+  letter-spacing:.07em;line-height:1.7;font-weight:300}
+.asym-warn strong{font-weight:700}
+
+/* ── PLAYER ── */
+.player-block{display:flex;flex-direction:column;gap:1px;background:var(--rule);
+  border:1px solid var(--rule);border-top:none;margin-bottom:2px}
+.wave-outer{background:var(--paper);height:80px;position:relative;overflow:hidden}
+#waveCanvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.wave-idle{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:9px;letter-spacing:.3em;color:var(--ink-faint);font-weight:300}
+.file-row{background:var(--paper);display:none;justify-content:space-between;align-items:center;
+  padding:6px 14px;font-size:9px;color:var(--ink-mid);letter-spacing:.08em;font-weight:300;
+  border-top:1px solid var(--rule)}
+.file-row a{color:var(--ink-faint);text-decoration:none;font-size:8px;letter-spacing:.18em;cursor:crosshair}
+.file-row a:hover{color:var(--sim-mark)}
+.transport{display:none;background:var(--paper);align-items:center;gap:10px;
+  padding:0 14px;height:40px;border-top:1px solid var(--rule)}
+.play-btn{width:26px;height:26px;background:var(--ink);border:none;cursor:crosshair;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.play-btn svg{fill:var(--bg);width:10px;height:10px}
+.prog-wrap{flex:1;height:2px;background:var(--rule);position:relative;cursor:crosshair}
+.prog-bar{height:100%;background:var(--ink);width:0%;transition:width .1s linear}
+.prog-thumb{position:absolute;top:50%;right:-3px;width:6px;height:6px;
+  background:var(--ink);transform:translateY(-50%)}
+.vol-wrap{display:flex;align-items:center;gap:6px}
+.vol-lbl{font-size:8px;color:var(--ink-faint);letter-spacing:.15em}
+input[type=range]{-webkit-appearance:none;width:60px;height:2px;background:var(--rule);cursor:crosshair}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:8px;background:var(--ink);cursor:crosshair}
+.time-disp{font-size:9px;color:var(--ink-faint);white-space:nowrap;letter-spacing:.05em}
+.vol-pct{font-size:8px;color:var(--ink-faint);width:28px;text-align:right}
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:1px}
+.col-drop{background:var(--paper);display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:28px 20px;border:2px dashed var(--rule);cursor:crosshair;gap:8px}
+.col-drop:hover,.col-drop.over{border-color:var(--ink-mid)}
+.drop-lbl{font-size:10px;font-weight:600;letter-spacing:.22em;color:var(--ink-mid)}
+.drop-fmts{font-size:8px;font-weight:300;letter-spacing:.18em;color:var(--ink-faint)}
+.col-spec{background:var(--paper);position:relative;min-height:100px}
+.meter-cont{position:absolute;inset:0;display:flex;align-items:flex-end;padding:0 10px 28px;gap:4px}
+.m-col{display:flex;flex-direction:column-reverse;align-items:center;flex:1;height:100%}
+.m-bar{width:100%;background:var(--ink);opacity:.2;min-height:0}
+.m-hz{font-size:7px;color:var(--ink-faint);margin-top:auto;padding-top:6px}
+.spec-lbl{position:absolute;bottom:8px;left:0;right:0;text-align:center;
+  font-size:8px;letter-spacing:.25em;color:var(--ink-faint)}
+
+/* ── CONTROL STRIP ── */
+.ctrl-wrap{border:1px solid var(--rule);border-top:none;margin-bottom:2px;
+  background:var(--rule);display:flex;flex-direction:column;gap:1px}
+.ctrl-row{display:grid;grid-template-columns:120px 1fr 1fr 1fr;gap:1px;background:var(--rule)}
+.strip-lbl{background:var(--paper);display:flex;align-items:center;gap:8px;padding:0 14px;
+  font-size:8px;font-weight:700;letter-spacing:.25em;color:var(--ink-faint)}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--ink-faint);flex-shrink:0}
+.live-dot.on{background:var(--sim-mark);box-shadow:0 0 0 3px var(--sim-faint);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px var(--sim-faint)}50%{box-shadow:0 0 0 5px var(--sim-faint)}}
+.strip-btn{background:var(--paper);border:none;padding:13px 8px;cursor:crosshair;
+  font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;
+  letter-spacing:.18em;color:var(--ink-faint);text-transform:uppercase;text-align:center;position:relative}
+.strip-btn:hover{color:var(--ink)}
+.strip-btn.sel-orig{color:var(--ink)}
+.strip-btn.sel-orig::after,.strip-btn.sel-sim::after,.strip-btn.sel-aid::after,.strip-btn.sel-ear::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:2px}
+.strip-btn.sel-orig::after{background:var(--ink)}
+#btn-sim{color:var(--sim-mark);opacity:.45}
+#btn-sim:hover{opacity:.75}
+.strip-btn.sel-sim{color:var(--sim-mark);background:var(--sim-faint);opacity:1}
+.strip-btn.sel-sim::after{background:var(--sim-mark)}
+#btn-aid{color:var(--aid-mark);opacity:.45}
+#btn-aid:hover{opacity:.75}
+.strip-btn.sel-aid{color:var(--aid-mark);background:var(--aid-faint);opacity:1}
+.strip-btn.sel-aid::after{background:var(--aid-mark)}
+.strip-btn.sel-ear{color:var(--ink)}
+.strip-btn.sel-ear::after{background:var(--ink)}
+body.dark .strip-btn:hover{background:#222220}
+
+/* ── MATRIX ── */
+.matrix-sec{border:1px solid var(--rule);border-top:none;margin-bottom:32px}
+.matrix-table{width:100%;border-collapse:collapse}
+.matrix-table th,.matrix-table td{border:1px solid var(--rule);padding:7px 5px;
+  text-align:center;font-size:9px;font-weight:600;letter-spacing:.06em;color:var(--ink-faint)}
+.matrix-table tbody td{background:var(--paper);color:var(--ink);font-weight:300;font-size:12px}
+.matrix-table tbody td:first-child{font-size:8px;font-weight:700;letter-spacing:.12em;
+  color:var(--ink-faint);text-align:left;padding-left:12px}
+.att-chip{display:inline-block;font-size:11px;font-weight:600}
+.nr-cell{font-size:8px;font-weight:700;letter-spacing:.1em;color:var(--sim-mark)}
+.h0{color:var(--ink-faint)}.h1{color:var(--ink-mid)}.h2{color:var(--ink-mid)}
+.h3{color:#666}.h4{color:var(--ink)}.h5{color:var(--sim-mark);font-weight:700}
+
+/* ── WIZARD STEP FLOW ── */
+.step-progress{display:flex;align-items:center;padding:16px 24px;border-bottom:1px solid var(--rule);background:var(--bg)}
+.step-pip{width:26px;height:26px;border-radius:50%;border:2px solid var(--rule);
+  display:flex;align-items:center;justify-content:center;cursor:crosshair;flex-shrink:0;
+  font-size:9px;font-weight:700;color:var(--ink-faint);background:var(--paper);
+  transition:border-color .2s,color .2s,background .2s}
+.step-pip.active{border-color:var(--ink);color:var(--ink);background:var(--ink)}
+.step-pip.active span{color:var(--bg)}
+.step-pip.done{border-color:var(--ok);color:var(--ok)}
+.step-pip.clickable{cursor:crosshair}
+.step-line{flex:1;height:1px;background:var(--rule);margin:0 6px;transition:background .3s}
+.step-line.done{background:var(--ok)}
+.wiz-step{padding:28px 28px 0}
+.wiz-step.hidden{display:none}
+.wiz-head{margin-bottom:22px}
+.wiz-num{font-size:8px;font-weight:700;letter-spacing:.3em;color:var(--ink-faint);margin-bottom:10px}
+.wiz-title{font-size:18px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-bottom:12px}
+.wiz-body{font-size:11px;font-weight:300;color:var(--ink-mid);line-height:1.8;letter-spacing:.04em;max-width:600px}
+.wiz-body strong{color:var(--ink);font-weight:600}
+.wiz-illus{border:1px solid var(--rule);padding:20px;margin:0 0 18px;background:var(--bg)}
+.ag-svg{width:100%;height:auto;display:block}
+.ag-grid{stroke:var(--rule);stroke-width:0.5}
+.ag-lbl{font-size:8px;fill:var(--ink-faint);font-family:'IBM Plex Mono',monospace;text-anchor:middle}
+.ag-right{stroke:#666;stroke-width:1.5;fill:none}
+.ag-right-pt{stroke:#666;stroke-width:1.5;fill:var(--paper)}
+.ag-left{stroke:#333;stroke-width:1.5;fill:none;stroke-dasharray:none}
+.ag-cross{font-size:11px;fill:var(--ink);font-family:'IBM Plex Mono',monospace;text-anchor:middle}
+.ag-ear-lbl{font-size:9px;font-weight:700;font-family:'IBM Plex Mono',monospace}
+.ag-right-lbl{fill:#666}.ag-left-lbl{fill:#333}
+.ag-hi{stroke:var(--sim-mark);stroke-width:2.5}
+.ag-hi-pt{stroke:var(--sim-mark);stroke-width:2;fill:var(--paper)}
+.ag-hi-cross{fill:var(--sim-mark);font-size:13px}
+.ag-bc{stroke:var(--ink-faint);stroke-width:1;fill:none;stroke-dasharray:4 2}
+.ag-bc-sym{font-size:11px;fill:var(--ink-faint);font-family:'IBM Plex Mono',monospace;text-anchor:middle}
+.ag-anno-box{fill:none;stroke-width:1}
+.ag-anno-ok{stroke:var(--ok)}.ag-anno-no{stroke:var(--sim-mark)}
+.ag-anno-txt{font-size:7.5px;font-family:'IBM Plex Mono',monospace;text-anchor:middle;font-weight:700}
+.ag-anno-ok-txt{fill:var(--ok)}.ag-anno-no-txt{fill:var(--sim-mark)}
+.wiz-illus-caption{font-size:9px;font-weight:300;color:var(--ink-faint);margin-top:10px;line-height:1.6;letter-spacing:.06em}
+.wiz-sources{border:1px solid var(--rule);padding:14px 18px;margin-bottom:18px;background:var(--paper)}
+.wiz-sources-label{font-size:8px;font-weight:700;letter-spacing:.3em;color:var(--ink-faint);margin-bottom:10px}
+.wiz-source-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.wiz-source-item{font-size:10px;font-weight:300;color:var(--ink-mid);letter-spacing:.06em;padding:4px 0}
+.wiz-sym-ref{border:1px solid var(--rule);margin-bottom:18px;background:var(--paper)}
+.wiz-sym-row{display:flex;align-items:center;gap:14px;padding:11px 18px;border-bottom:1px solid var(--rule);font-size:10px;font-weight:300;color:var(--ink-mid);letter-spacing:.05em}
+.wiz-sym-row:last-child{border-bottom:none}
+.wiz-sym-row strong{color:var(--ink);font-weight:600}
+.wiz-sym-icon{font-size:16px;width:28px;text-align:center;flex-shrink:0;color:var(--ink)}
+.wiz-sym-use{background:var(--paper)}
+.wiz-sym-skip{background:var(--bg)}
+.wiz-actions{display:flex;justify-content:space-between;align-items:center;
+  padding:18px 0 24px;gap:12px}
+.wiz-btn-next{background:var(--ink);color:var(--bg);border:none;
+  padding:12px 22px;font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:700;
+  letter-spacing:.2em;cursor:crosshair;text-transform:uppercase;margin-left:auto}
+.wiz-btn-next:hover{opacity:.85}
+.wiz-btn-go{background:var(--sim-mark)}
+.wiz-btn-back{background:none;border:1px solid var(--rule);color:var(--ink-faint);
+  padding:11px 18px;font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;
+  letter-spacing:.18em;cursor:crosshair;text-transform:uppercase}
+.wiz-btn-back:hover{color:var(--ink);border-color:var(--ink-mid)}
+.aid-note{font-size:10px;font-weight:300;color:var(--ink-mid);line-height:1.8;letter-spacing:.04em;
+  padding:16px 22px;border-top:1px solid var(--rule);border-left:2px solid var(--aid-mark)}
+.aid-note strong{color:var(--aid-mark);font-weight:600}
+
+.rev-plain{font-size:10px;font-weight:300;color:var(--ink-mid);letter-spacing:.08em;margin-top:4px;line-height:1.6}
+/* ── FORM GRID WITHOUT NR COLUMN (step 3b) ── */
+.form-grid-nr{display:grid;grid-template-columns:80px repeat(7,minmax(0,1fr));background:var(--rule);gap:1px}
+.form-grid-nr .form-cell{min-width:0;overflow:hidden}
+.form-grid-nr .form-cell input[type=text]{width:100%;max-width:52px;box-sizing:border-box;
+  background:var(--bg);border:1px solid var(--rule);
+  color:var(--ink);font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;
+  text-align:center;padding:5px 2px;cursor:crosshair;text-transform:uppercase}
+.form-grid-nr .form-cell input[type=text]:focus{outline:none;border-color:var(--ink-mid);background:var(--paper)}
+.form-grid-nr .form-cell input.has-val{border-color:var(--ink-mid)}
+.form-grid-nr .form-cell input.is-nr{border-color:var(--sim-mark);color:var(--sim-mark);
+  background:var(--sim-faint);font-size:9px;letter-spacing:.05em}
+
+/* ── EXAMPLE FORM ROW (step 3a) ── */
+.ex-form-row{display:grid;grid-template-columns:54px repeat(6,1fr) 54px;
+  gap:1px;background:var(--rule);border:1px solid var(--rule);border-top:none;margin-top:0}
+.ex-ear-label{background:var(--bg);display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;color:var(--ink);padding:8px 4px;text-align:center;letter-spacing:.05em}
+.ex-cell{background:var(--paper);display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:8px 4px;font-size:15px;font-weight:700;color:var(--ink);
+  letter-spacing:-.01em;text-align:center}
+.ex-cell.ex-filled{color:var(--ok);border-top:2px solid var(--ok)}
+.ex-cell.ex-empty{color:var(--ink-faint);font-size:11px;border-top:2px solid var(--rule)}
+.ex-sub{font-size:7px;font-weight:400;color:var(--ink-faint);letter-spacing:.12em;margin-top:2px}
+body.dark .ag-right{stroke:#aaa}
+body.dark .ag-right-pt{stroke:#aaa;fill:var(--paper)}
+body.dark .ag-left{stroke:#ddd}
+body.dark .ag-cross{fill:var(--ink)}
+body.dark .ag-right-lbl{fill:#aaa}
+body.dark .ag-left-lbl{fill:#ddd}
+
+.wiz-actions{display:flex;gap:8px;padding:16px 22px;border-top:1px solid var(--rule);
+  justify-content:space-between;font-size:9px;color:var(--ink-faint);
+  letter-spacing:.12em;font-weight:300}
+
+/* ── LANDING PAGE ── */
+.landing{position:fixed;inset:0;background:var(--bg);z-index:50000;
+  display:flex;align-items:center;justify-content:center;
+  opacity:1;transition:opacity .5s ease}
+.landing.gone{opacity:0;pointer-events:none;transition:opacity .5s ease}
+.landing-inner{width:100%;max-width:680px;padding:48px 40px;
+  display:flex;flex-direction:column;gap:40px}
+.landing-top{border-bottom:2px solid var(--ink);padding-bottom:24px}
+.landing-brand{font-size:clamp(32px,6vw,56px);font-weight:700;letter-spacing:-.03em;
+  line-height:1;font-family:'IBM Plex Mono',monospace}
+.landing-brand em{font-style:italic;font-weight:300;color:var(--ink-mid)}
+.landing-brand sup{font-size:.3em;font-weight:600;letter-spacing:.1em;
+  vertical-align:super;color:var(--sim-mark)}
+.landing-sub{font-size:10px;font-weight:300;letter-spacing:.25em;
+  color:var(--ink-faint);margin-top:10px;text-transform:uppercase}
+.landing-body{display:flex;flex-direction:column;gap:28px}
+.landing-block{border-left:2px solid var(--rule);padding-left:18px}
+.landing-disclaimer{border-left-color:var(--sim-mark)}
+.landing-block-title{font-size:8px;font-weight:700;letter-spacing:.28em;
+  color:var(--ink-faint);margin-bottom:10px;text-transform:uppercase}
+.landing-disclaimer .landing-block-title{color:var(--sim-mark)}
+.landing-block-text{font-size:11px;font-weight:300;color:var(--ink-mid);
+  line-height:1.9;letter-spacing:.03em}
+.landing-block-text strong{color:var(--ink);font-weight:600}
+.landing-link{color:var(--ink);text-decoration:none;
+  border-bottom:1px solid var(--rule);transition:border-color .2s}
+.landing-link:hover{border-color:var(--ink)}
+.landing-footer{display:flex;align-items:center;
+  justify-content:space-between;border-top:1px solid var(--rule);padding-top:24px}
+.landing-enter{background:var(--ink);color:var(--bg);border:none;
+  font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;
+  letter-spacing:.28em;padding:14px 32px;cursor:crosshair;
+  display:flex;align-items:center;gap:12px;text-transform:uppercase;
+  transition:opacity .2s}
+.landing-enter:hover{opacity:.8}
+.landing-arrow{font-size:16px;transition:transform .2s}
+.landing-enter:hover .landing-arrow{transform:translateX(4px)}
+.landing-credit{font-size:9px;font-weight:300;letter-spacing:.18em;
+  color:var(--ink-faint);text-transform:uppercase}
+
+
+@keyframes portrait-glitch{
+  0%  {clip-path:inset(0 0 100% 0);transform:translate(0,0)}
+  2%  {clip-path:inset(30% 0 50% 0);transform:translate(-4px,0);filter:grayscale(100%) contrast(1.4) brightness(1.3)}
+  4%  {clip-path:inset(55% 0 20% 0);transform:translate(3px,0)}
+  6%  {clip-path:inset(10% 0 75% 0);transform:translate(-2px,1px)}
+  8%  {clip-path:inset(0 0 100% 0);transform:translate(0,0);filter:grayscale(100%) contrast(1.1)}
+  100%{clip-path:inset(0 0 100% 0);transform:translate(0,0)}
+}
+.portrait-anchor{display:flex;flex-direction:column;align-items:center;gap:5px;flex-shrink:0}
+.portrait-wrap{position:relative;display:inline-block;cursor:crosshair}
+.portrait-img{width:64px;display:block;opacity:.65;filter:grayscale(100%) contrast(1.1);
+  border:1px solid var(--rule);transition:opacity .2s,border-color .2s}
+.portrait-img:hover{opacity:.9;border-color:var(--ink-mid)}
+.portrait-glitch-layer{position:absolute;top:0;left:0;width:100%;pointer-events:none;
+  filter:grayscale(100%) contrast(1.4) brightness(1.3);opacity:0}
+.portrait-glitch-layer.active{opacity:.9;animation:portrait-glitch .18s steps(1) forwards}
+.portrait-label{font-size:8px;letter-spacing:.22em;color:var(--ink-faint);text-align:center;
+  cursor:crosshair;transition:color .2s}
+.portrait-label:hover{color:var(--ink-mid)}
+.about-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);
+  z-index:10000;justify-content:center;align-items:center}
+body.dark .about-overlay{background:rgba(0,0,0,.75)}
+.about-overlay.open{display:flex}
+.about-panel{background:var(--paper);border:1px solid var(--rule);border-top:2px solid var(--ink);
+  width:580px;max-width:90vw;max-height:80vh;overflow-y:auto;
+  font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink)}
+.about-titlebar{display:flex;justify-content:space-between;align-items:center;
+  padding:10px 16px;border-bottom:1px solid var(--rule);
+  font-size:9px;letter-spacing:.22em;color:var(--ink-faint)}
+.about-close{background:none;border:none;color:var(--ink-faint);font-size:18px;
+  cursor:crosshair;font-family:inherit;line-height:1;transition:color .15s}
+.about-close:hover{color:var(--ink)}
+.about-body{padding:24px 26px 30px;display:flex;gap:24px}
+.about-portrait{width:88px;flex-shrink:0;filter:grayscale(100%) contrast(1.1);
+  opacity:.82;border:1px solid var(--rule);align-self:flex-start}
+.about-text{flex:1}
+.about-name{font-size:13px;font-weight:700;letter-spacing:.18em;color:var(--ink);margin-bottom:4px}
+.about-role{font-size:9px;font-weight:300;letter-spacing:.16em;color:var(--ink-mid);margin-bottom:20px}
+.about-section{margin-bottom:18px}
+.about-section-title{font-size:9px;font-weight:700;letter-spacing:.22em;color:var(--ink-faint);
+  border-bottom:1px solid var(--rule);padding-bottom:5px;margin-bottom:9px}
+.about-section-title::before{content:'// '}
+.about-p{font-size:10px;font-weight:300;color:var(--ink-mid);line-height:1.8;letter-spacing:.03em}
+
+
+@keyframes reveal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.r{animation:reveal .5s ease both}
+.r1{animation-delay:.05s}.r2{animation-delay:.12s}.r3{animation-delay:.2s}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ LANDING PAGE ═══════════════ -->
+<div id="landing" class="landing">
+  <div class="landing-inner">
+
+    <div class="landing-top">
+      <div class="landing-brand">DEAF<em>mirror</em><sup>2.0</sup></div>
+      <div class="landing-sub">A hearing simulation platform</div>
+    </div>
+
+    <div class="landing-body">
+      <div class="landing-block">
+        <div class="landing-block-title">// WHAT IS THIS</div>
+        <div class="landing-block-text">DEAFMIRROR lets you experience audio the way someone with sensorineural hearing loss does. Upload any sound, choose a hearing profile — a preset or your own audiogram — and listen in three modes: unprocessed, without a hearing aid, and with a hearing aid approximation. The goal is not diagnosis. It is understanding.</div>
+      </div>
+
+      <div class="landing-block">
+        <div class="landing-block-title">// WHO IS IT FOR</div>
+        <div class="landing-block-text">For curious listeners, musicians, audio professionals, researchers, educators, and anyone who wants to understand what hearing loss actually sounds like from the inside. Also for hard-of-hearing people who want to share their experience — by entering their own audiogram and sending a link.</div>
+      </div>
+
+      <div class="landing-block landing-disclaimer">
+        <div class="landing-block-title">// IMPORTANT — PLEASE READ</div>
+        <div class="landing-block-text">
+          This is an <strong>experimental prototype</strong>. The simulations are approximations based on audiometric data and a general hearing aid model (NAL-NL2). They do not represent any individual's exact hearing — especially the "With Aid" mode, since real hearing aids are individually programmed by trained professionals.<br><br>
+          <strong>DEAFMIRROR does not replace a visit to an audiologist, ENT doctor, or any other medical professional.</strong> If you have concerns about your hearing, please seek professional advice.<br><br>
+          If you encounter difficulties, have questions, or want to share feedback, you are warmly welcome to reach out directly: <a href="mailto:deaf.anthro@gmail.com" class="landing-link">deaf.anthro@gmail.com</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="landing-footer">
+      <button class="landing-enter" id="enterBtn">
+        <span>ENTER</span>
+        <span class="landing-arrow">&#8594;</span>
+      </button>
+      <div class="landing-credit">by DEAF_ANTHROPOLOGIST · Hamburg</div>
+    </div>
+
+  </div>
+</div>
+
+<button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()">&#9685; INVERT</button>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <header class="r">
+    <div>
+      <div class="brand">DEAF<em>mirror</em><sup>2.0</sup></div>
+      <div class="header-meta">COMMUNITY AUDIOGRAM SIMULATOR // WEB AUDIO API</div>
+    </div>
+    <div style="display:flex;align-items:flex-end;gap:20px">
+      <div class="portrait-anchor">
+        <div class="portrait-wrap" onclick="triggerGlitch();toggleAbout()">
+          <img class="portrait-img" id="portraitMain" src="" alt="DEAF_ANTHROPOLOGIST">
+          <img class="portrait-glitch-layer" id="portraitGlitch" src="" alt="">
+        </div>
+        <div class="portrait-label" onclick="triggerGlitch();toggleAbout()">// ABOUT</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- TWO DOORS -->
+  <div class="doors r r1" id="doorsEl">
+    <div class="door" id="door-a" onclick="openDoor('a')">
+      <div class="door-num">PATH A</div>
+      <div class="door-title">I don't have<br>an audiogram</div>
+      <div class="door-sub">Choose a preset profile or build one with three simple settings. No medical knowledge needed.</div>
+      <div class="door-arrow">&#8594;</div>
+    </div>
+    <div class="door" id="door-b" onclick="openDoor('b')">
+      <div class="door-num">PATH B</div>
+      <div class="door-title">I have my<br>audiogram</div>
+      <div class="door-sub">Enter your exact air conduction thresholds in dB HL for a precise personal simulation.</div>
+      <div class="door-arrow">&#8594;</div>
+    </div>
+  </div>
+
+  <!-- PANEL A: NO AUDIOGRAM -->
+  <div class="panel" id="panel-a">
+    <div class="subnav">
+      <button class="subnav-btn on" id="snav-preset" onclick="switchSubnav('preset')">PRESET PROFILES</button>
+      <button class="subnav-btn" id="snav-build"  onclick="switchSubnav('build')">BUILD YOUR OWN</button>
+    </div>
+
+    <!-- PRESETS -->
+    <div class="subpanel on" id="sub-preset">
+      <div class="path-hint">Select a profile to apply it immediately &rarr;</div>
+      <div class="preset-grid" id="presetGrid"></div>
+    </div>
+
+    <!-- BUILDER -->
+    <div class="subpanel" id="sub-build">
+      <div class="path-hint">Set degree and shape first, then pick which ear(s) to apply &rarr;</div>
+      <div class="builder">
+        <div class="builder-row">
+          <div class="builder-label">Degree of loss</div>
+          <div class="builder-opts" id="build-degree">
+            <button class="b-btn on" data-v="mild"     onclick="setBuild('degree',this)">MILD</button>
+            <button class="b-btn"    data-v="moderate" onclick="setBuild('degree',this)">MODERATE</button>
+            <button class="b-btn"    data-v="severe"   onclick="setBuild('degree',this)">SEVERE</button>
+            <button class="b-btn"    data-v="profound" onclick="setBuild('degree',this)">PROFOUND</button>
+          </div>
+        </div>
+        <div class="builder-row">
+          <div class="builder-label">Shape</div>
+          <div class="builder-opts" id="build-shape">
+            <button class="b-btn on" data-v="flat"    onclick="setBuild('shape',this)">FLAT</button>
+            <button class="b-btn"    data-v="sloping" onclick="setBuild('shape',this)">SLOPING</button>
+            <button class="b-btn"    data-v="cookie"  onclick="setBuild('shape',this)">COOKIE-BITE</button>
+            <button class="b-btn"    data-v="reverse" onclick="setBuild('shape',this)">REVERSE SLOPE</button>
+          </div>
+        </div>
+        <div class="builder-row">
+          <div class="builder-label">Which ear(s)</div>
+          <div class="builder-opts" id="build-ears">
+            <button class="b-btn on" data-v="both"  onclick="setBuild('ears',this);applyBuilder()">BOTH</button>
+            <button class="b-btn"    data-v="left"  onclick="setBuild('ears',this);applyBuilder()">LEFT ONLY</button>
+            <button class="b-btn"    data-v="right" onclick="setBuild('ears',this);applyBuilder()">RIGHT ONLY</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL B: GUIDED STEP-BY-STEP -->
+  <div class="panel" id="panel-b">
+
+    <!-- STEP PROGRESS BAR -->
+    <div class="step-progress">
+      <div class="step-pip active" id="pip-1" onclick="goStep(1)"><span>1</span></div>
+      <div class="step-line" id="line-12"></div>
+      <div class="step-pip" id="pip-2" onclick="goStep(2)"><span>2</span></div>
+      <div class="step-line" id="line-23"></div>
+      <div class="step-pip" id="pip-3" onclick="goStep(3)"><span>3</span></div>
+      <div class="step-line" id="line-34"></div>
+      <div class="step-pip" id="pip-4" onclick="goStep(4)"><span>4</span></div>
+    </div>
+
+    <!-- ── STEP 1: Where to find your audiogram ── -->
+    <div class="wiz-step" id="step-1">
+      <div class="wiz-head">
+        <div class="wiz-num">STEP 1 OF 4</div>
+        <div class="wiz-title">Do you have your audiogram at hand?</div>
+        <div class="wiz-body">
+          An audiogram is a chart that shows how well you hear at different frequencies. It is produced during a hearing test and looks like a graph with numbers going downward.<br><br>
+          You can get yours from your <strong>audiologist</strong>, <strong>ENT doctor</strong> (HNO), or <strong>hearing aid specialist</strong>. It is usually a printed or digital document from your last hearing test.
+        </div>
+      </div>
+      <!-- SVG: schematic audiogram illustration -->
+      <div class="wiz-illus">
+        <svg viewBox="0 0 320 165" xmlns="http://www.w3.org/2000/svg" class="ag-svg">
+          <!-- grid horizontals -->
+          <line x1="40" y1="20" x2="300" y2="20" class="ag-grid"/>
+          <line x1="40" y1="40" x2="300" y2="40" class="ag-grid"/>
+          <line x1="40" y1="60" x2="300" y2="60" class="ag-grid"/>
+          <line x1="40" y1="80" x2="300" y2="80" class="ag-grid"/>
+          <line x1="40" y1="100" x2="300" y2="100" class="ag-grid"/>
+          <line x1="40" y1="120" x2="300" y2="120" class="ag-grid"/>
+          <line x1="40" y1="140" x2="300" y2="140" class="ag-grid"/>
+          <!-- freq verticals -->
+          <line x1="80"  y1="15" x2="80"  y2="145" class="ag-grid"/>
+          <line x1="120" y1="15" x2="120" y2="145" class="ag-grid"/>
+          <line x1="160" y1="15" x2="160" y2="145" class="ag-grid"/>
+          <line x1="200" y1="15" x2="200" y2="145" class="ag-grid"/>
+          <line x1="240" y1="15" x2="240" y2="145" class="ag-grid"/>
+          <line x1="280" y1="15" x2="280" y2="145" class="ag-grid"/>
+          <!-- x-axis freq labels -->
+          <text x="80"  y="155" class="ag-lbl">250</text>
+          <text x="120" y="155" class="ag-lbl">500</text>
+          <text x="160" y="155" class="ag-lbl">1k</text>
+          <text x="200" y="155" class="ag-lbl">2k</text>
+          <text x="240" y="155" class="ag-lbl">4k</text>
+          <text x="280" y="155" class="ag-lbl">8k</text>
+          <!-- y-axis dB labels -->
+          <text x="34" y="24"  class="ag-lbl" text-anchor="end">0</text>
+          <text x="34" y="44"  class="ag-lbl" text-anchor="end">20</text>
+          <text x="34" y="64"  class="ag-lbl" text-anchor="end">40</text>
+          <text x="34" y="84"  class="ag-lbl" text-anchor="end">60</text>
+          <text x="34" y="104" class="ag-lbl" text-anchor="end">80</text>
+          <text x="34" y="124" class="ag-lbl" text-anchor="end">100</text>
+          <!-- Right ear curve (circles) — blue -->
+          <polyline points="80,28 120,32 160,44 200,58 240,76 280,82" stroke="#c04030" stroke-width="2" fill="none"/>
+          <circle cx="80"  cy="28" r="4.5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+          <circle cx="120" cy="32" r="4.5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+          <circle cx="160" cy="44" r="4.5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+          <circle cx="200" cy="58" r="4.5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+          <circle cx="240" cy="76" r="4.5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+          <circle cx="280" cy="82" r="4.5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+          <!-- Right ear label — anchored to last point -->
+          <text x="294" y="86" font-size="10" font-weight="700" font-family="IBM Plex Mono,monospace" fill="#c04030">R</text>
+          <!-- Left ear curve (crosses) — red -->
+          <polyline points="80,36 120,42 160,56 200,74 240,104 280,114" stroke="#4a7cc7" stroke-width="2" fill="none"/>
+          <text x="77"  y="40"  font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="600">&#215;</text>
+          <text x="117" y="46"  font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="600">&#215;</text>
+          <text x="157" y="60"  font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="600">&#215;</text>
+          <text x="197" y="78"  font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="600">&#215;</text>
+          <text x="237" y="108" font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="600">&#215;</text>
+          <text x="277" y="118" font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="600">&#215;</text>
+          <!-- Left ear label — anchored to last point -->
+          <text x="294" y="118" font-size="10" font-weight="700" font-family="IBM Plex Mono,monospace" fill="#4a7cc7">L</text>
+        </svg>
+        <div class="wiz-illus-caption">
+          A typical audiogram. <span style="color:#c04030;font-weight:600">Red ○ = Right ear</span> &nbsp;&middot;&nbsp; <span style="color:#4a7cc7;font-weight:600">Blue color:#4a7cc7;font-weight:600">Red &#215; = Left ear#215; = Left ear</span>. Lower on the chart = greater hearing loss.
+        </div>
+      </div>
+      <div class="wiz-sources">
+        <div class="wiz-sources-label">WHERE TO GET YOURS</div>
+        <div class="wiz-source-grid">
+          <div class="wiz-source-item">&#127973; Audiologist / Hearing clinic</div>
+          <div class="wiz-source-item">&#127973; ENT doctor (HNO-Arzt)</div>
+          <div class="wiz-source-item">&#127911; Hearing aid specialist</div>
+          <div class="wiz-source-item">&#128196; Your last hearing test report</div>
+        </div>
+      </div>
+      <div class="wiz-actions">
+        <button class="wiz-btn-next" onclick="goStep(2)">I have my audiogram &#8594;</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 2: Which values to read ── -->
+    <div class="wiz-step hidden" id="step-2">
+      <div class="wiz-head">
+        <div class="wiz-num">STEP 2 OF 4</div>
+        <div class="wiz-title">Find the right values on your audiogram</div>
+        <div class="wiz-body">
+          Your audiogram has two sets of lines. You only need to read off <strong>one of them</strong>.<br><br>
+          Look for the line made up of <strong>open circles (&#9675;)</strong> for the right ear and <strong>crosses (&#215;)</strong> for the left ear. These are the <strong>Air Conduction</strong> values — the ones marked green below. <strong>This is what you need.</strong><br><br>
+          There is often a second line shown with small brackets <strong>[ ]</strong> or dashes — that is Bone Conduction. You can ignore it completely.
+        </div>
+      </div>
+      <div class="wiz-illus">
+        <svg viewBox="0 0 340 195" xmlns="http://www.w3.org/2000/svg" class="ag-svg">
+          <!-- grid background -->
+          <rect x="44" y="14" width="270" height="132" fill="none" stroke="var(--rule)" stroke-width="0.5"/>
+          <line x1="44" y1="47" x2="314" y2="47" class="ag-grid"/>
+          <line x1="44" y1="80" x2="314" y2="80" class="ag-grid"/>
+          <line x1="44" y1="113" x2="314" y2="113" class="ag-grid"/>
+          <line x1="89"  y1="14" x2="89"  y2="146" class="ag-grid"/>
+          <line x1="134" y1="14" x2="134" y2="146" class="ag-grid"/>
+          <line x1="179" y1="14" x2="179" y2="146" class="ag-grid"/>
+          <line x1="224" y1="14" x2="224" y2="146" class="ag-grid"/>
+          <line x1="269" y1="14" x2="269" y2="146" class="ag-grid"/>
+          <!-- y axis labels -->
+          <text x="38" y="18"  class="ag-lbl" text-anchor="end">0</text>
+          <text x="38" y="51"  class="ag-lbl" text-anchor="end">20</text>
+          <text x="38" y="84"  class="ag-lbl" text-anchor="end">40</text>
+          <text x="38" y="117" class="ag-lbl" text-anchor="end">60</text>
+          <text x="38" y="150" class="ag-lbl" text-anchor="end">80</text>
+          <!-- x axis labels -->
+          <text x="44"  y="158" class="ag-lbl">250</text>
+          <text x="89"  y="158" class="ag-lbl">500</text>
+          <text x="130" y="158" class="ag-lbl">1000</text>
+          <text x="175" y="158" class="ag-lbl">2000</text>
+          <text x="220" y="158" class="ag-lbl">4000</text>
+          <text x="265" y="158" class="ag-lbl">8000</text>
+          <!-- BC right — grey dashed, behind -->
+          <polyline points="44,22 89,24 134,30 179,38 224,56 269,58" stroke="#aaa" stroke-width="1" fill="none" stroke-dasharray="4 3"/>
+          <text x="41"  y="19"  class="ag-bc-sym">[</text>
+          <text x="86"  y="21"  class="ag-bc-sym">[</text>
+          <text x="131" y="27"  class="ag-bc-sym">[</text>
+          <text x="176" y="35"  class="ag-bc-sym">[</text>
+          <text x="221" y="53"  class="ag-bc-sym">[</text>
+          <text x="266" y="55"  class="ag-bc-sym">[</text>
+          <!-- BC left — grey dashed -->
+          <polyline points="44,26 89,30 134,38 179,50 224,72 269,80" stroke="#aaa" stroke-width="1" fill="none" stroke-dasharray="4 3"/>
+          <!-- AC right — BLUE, open circles -->
+          <polyline points="44,30 89,34 134,44 179,62 224,90 269,96" stroke="#c04030" stroke-width="2.5" fill="none"/>
+          <circle cx="44"  cy="30" r="5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+          <circle cx="89"  cy="34" r="5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+          <circle cx="134" cy="44" r="5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+          <circle cx="179" cy="62" r="5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+          <circle cx="224" cy="90" r="5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+          <circle cx="269" cy="96" r="5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+          <!-- AC left — RED, crosses -->
+          <polyline points="44,38 89,44 134,58 179,78 224,112 269,122" stroke="#4a7cc7" stroke-width="2.5" fill="none"/>
+          <text x="41"  y="42"  font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="700">&#215;</text>
+          <text x="86"  y="48"  font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="700">&#215;</text>
+          <text x="131" y="62"  font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="700">&#215;</text>
+          <text x="176" y="82"  font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="700">&#215;</text>
+          <text x="221" y="116" font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="700">&#215;</text>
+          <text x="266" y="126" font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="700">&#215;</text>
+          <!-- legend box -->
+          <rect x="14" y="167" width="148" height="20" rx="2" fill="none" stroke="#c04030" stroke-width="1"/>
+          <text x="88" y="180" font-size="8" fill="#c04030" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="700">&#10003; USE: Right ear &#9675; (red)</text>
+          <rect x="170" y="167" width="148" height="20" rx="2" fill="none" stroke="#4a7cc7" stroke-width="1"/>
+          <text x="244" y="180" font-size="8" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="700">&#10003; USE: Left ear &#215; (blue)</text>
+        </svg>
+        <div class="wiz-illus-caption">
+          <span style="color:#c04030;font-weight:600">Red lines (○)</span> = Right ear, Air Conduction — use these.<br>
+          <span style="color:#4a7cc7;font-weight:600">Blue lines (×)</span> = Left ear, Air Conduction — use these.<br>
+          <span style="color:var(--ink-faint)">Grey dashed lines ([ ])</span> = Bone Conduction — ignore these completely.
+        </div>
+      </div>
+      <!-- symbol reference -->
+      <div class="wiz-sym-ref">
+        <div class="wiz-sym-row wiz-sym-use">
+          <div class="wiz-sym-icon" style="color:#c04030">&#9675;</div>
+          <div><strong style="color:#c04030">Open circle — Right ear, Air Conduction.</strong> Enter these values.</div>
+        </div>
+        <div class="wiz-sym-row wiz-sym-use">
+          <div class="wiz-sym-icon" style="color:#4a7cc7">&#215;</div>
+          <div><strong style="color:#4a7cc7">Cross — Left ear, Air Conduction.</strong> Enter these values.</div>
+        </div>
+        <div class="wiz-sym-row wiz-sym-use">
+          <div class="wiz-sym-icon" style="color:#4a7cc7">&#9651;</div>
+          <div><strong>Open triangle — Masked Air Conduction.</strong> Also fine to use.</div>
+        </div>
+        <div class="wiz-sym-row wiz-sym-skip">
+          <div class="wiz-sym-icon" style="color:var(--ink-faint)">[ ]</div>
+          <div style="color:var(--ink-faint)"><strong>Square brackets or filled symbols</strong> — Bone Conduction. Ignore these.</div>
+        </div>
+      </div>
+      <div class="wiz-actions">
+        <button class="wiz-btn-back" onclick="goStep(1)">&#8592; Back</button>
+        <button class="wiz-btn-next" onclick="goStep(3)">Ready to enter values &#8594;</button>
+      </div>
+    </div>
+
+    <!-- ── STEP 3: Example + Enter values ── -->
+    <div class="wiz-step hidden" id="step-3">
+
+      <!-- 3a: EXAMPLE -->
+      <div id="step-3a">
+        <div class="wiz-head">
+          <div class="wiz-num">STEP 3 OF 4 &mdash; EXAMPLE FIRST</div>
+          <div class="wiz-title">Here is how it works in practice</div>
+          <div class="wiz-body">
+            Below is a real audiogram. For each frequency, find where the curve crosses the horizontal grid line — then read the number off the left axis. That number goes into the matching column in the form.<br><br>
+            The <span style="color:var(--ok);font-weight:600">green arrows</span> show exactly which value belongs where.
+          </div>
+        </div>
+
+        <!-- Annotated audiogram SVG — DEAF_ANTHROPOLOGIST, both ears -->
+        <div class="wiz-illus" style="padding:24px 20px 16px">
+          <div style="font-size:8px;font-weight:700;letter-spacing:.25em;color:var(--ink-faint);margin-bottom:12px">EXAMPLE AUDIOGRAM — BOTH EARS</div>
+          <div style="position:relative">
+            <svg viewBox="0 0 500 210" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">
+              <!-- grid horizontals: 0–100dB, y = 18 + (dB/20)*25 -->
+              <line x1="54" y1="18"  x2="460" y2="18"  stroke="var(--rule)" stroke-width="0.5"/>
+              <line x1="54" y1="43"  x2="460" y2="43"  stroke="var(--rule)" stroke-width="0.5"/>
+              <line x1="54" y1="68"  x2="460" y2="68"  stroke="var(--rule)" stroke-width="0.5"/>
+              <line x1="54" y1="93"  x2="460" y2="93"  stroke="var(--rule)" stroke-width="0.5"/>
+              <line x1="54" y1="118" x2="460" y2="118" stroke="var(--rule)" stroke-width="0.5"/>
+              <line x1="54" y1="143" x2="460" y2="143" stroke="var(--rule)" stroke-width="0.5"/>
+              <line x1="54" y1="168" x2="460" y2="168" stroke="var(--rule)" stroke-width="0.5"/>
+              <!-- grid verticals -->
+              <line x1="106" y1="10" x2="106" y2="175" stroke="var(--rule)" stroke-width="0.5"/>
+              <line x1="166" y1="10" x2="166" y2="175" stroke="var(--rule)" stroke-width="0.5"/>
+              <line x1="226" y1="10" x2="226" y2="175" stroke="var(--rule)" stroke-width="0.5"/>
+              <line x1="286" y1="10" x2="286" y2="175" stroke="var(--rule)" stroke-width="0.5"/>
+              <line x1="346" y1="10" x2="346" y2="175" stroke="var(--rule)" stroke-width="0.5"/>
+              <line x1="406" y1="10" x2="406" y2="175" stroke="var(--rule)" stroke-width="0.5"/>
+              <!-- y-axis labels -->
+              <text x="48" y="21"  font-size="9" fill="var(--ink-faint)" font-family="IBM Plex Mono,monospace" text-anchor="end">0</text>
+              <text x="48" y="46"  font-size="9" fill="var(--ink-faint)" font-family="IBM Plex Mono,monospace" text-anchor="end">20</text>
+              <text x="48" y="71"  font-size="9" fill="var(--ink-faint)" font-family="IBM Plex Mono,monospace" text-anchor="end">40</text>
+              <text x="48" y="96"  font-size="9" fill="var(--ink-faint)" font-family="IBM Plex Mono,monospace" text-anchor="end">60</text>
+              <text x="48" y="121" font-size="9" fill="var(--ink-faint)" font-family="IBM Plex Mono,monospace" text-anchor="end">80</text>
+              <text x="48" y="146" font-size="9" fill="var(--ink-faint)" font-family="IBM Plex Mono,monospace" text-anchor="end">100</text>
+              <!-- x-axis freq labels -->
+              <text x="106" y="185" font-size="9" fill="var(--ink-faint)" font-family="IBM Plex Mono,monospace" text-anchor="middle">250</text>
+              <text x="166" y="185" font-size="9" fill="var(--ink-faint)" font-family="IBM Plex Mono,monospace" text-anchor="middle">500</text>
+              <text x="226" y="185" font-size="9" fill="var(--ink-faint)" font-family="IBM Plex Mono,monospace" text-anchor="middle">1000</text>
+              <text x="286" y="185" font-size="9" fill="var(--ink-faint)" font-family="IBM Plex Mono,monospace" text-anchor="middle">2000</text>
+              <text x="346" y="185" font-size="9" fill="var(--ink-faint)" font-family="IBM Plex Mono,monospace" text-anchor="middle">4000</text>
+              <text x="406" y="185" font-size="9" fill="var(--ink-faint)" font-family="IBM Plex Mono,monospace" text-anchor="middle">8000</text>
+              <text x="10" y="100" font-size="8" fill="var(--ink-faint)" font-family="IBM Plex Mono,monospace" text-anchor="middle" transform="rotate(-90,10,100)">dB HL</text>
+              <!--
+                y = 18 + (dB/20)*25
+                RIGHT ear: 250:40→68, 500:40→68, 1k:50→81, 2k:65→99, 4k:75→112, 8k:85→124
+                LEFT ear:  250:40→68, 500:45→74, 1k:50→81, 2k:60→93, 4k:75→112, 8k:85→124
+              -->
+              <!-- RIGHT ear curve — BLUE ○ -->
+              <polyline points="106,68 166,68 226,81 286,99 346,112 406,124" stroke="#c04030" stroke-width="2" fill="none"/>
+              <circle cx="106" cy="68"  r="5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+              <circle cx="166" cy="68"  r="5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+              <circle cx="226" cy="81"  r="5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+              <circle cx="286" cy="99"  r="5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+              <circle cx="346" cy="112" r="5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+              <circle cx="406" cy="124" r="5" stroke="#c04030" stroke-width="2" fill="var(--paper)"/>
+              <text x="420" y="128" font-size="10" font-weight="700" fill="#c04030" font-family="IBM Plex Mono,monospace">R</text>
+              <!-- LEFT ear curve — RED × -->
+              <polyline points="106,68 166,74 226,81 286,93 346,112 406,124" stroke="#4a7cc7" stroke-width="2" fill="none"/>
+              <text x="103" y="72"  font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="600">&#215;</text>
+              <text x="163" y="78"  font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="600">&#215;</text>
+              <text x="223" y="85"  font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="600">&#215;</text>
+              <text x="283" y="97"  font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="600">&#215;</text>
+              <text x="343" y="116" font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="600">&#215;</text>
+              <text x="403" y="128" font-size="13" fill="#4a7cc7" font-family="IBM Plex Mono,monospace" text-anchor="middle" font-weight="600">&#215;</text>
+              <text x="420" y="140" font-size="10" font-weight="700" fill="#4a7cc7" font-family="IBM Plex Mono,monospace">L</text>
+              <!-- GREEN annotation lines for RIGHT ear (blue) — horizontal from axis + dashed drop -->
+              <!-- 250: 40dB y=68 -->
+              <line x1="54" y1="68" x2="100" y2="68" stroke="var(--ok)" stroke-width="1.2" stroke-dasharray="3 2"/>
+              <line x1="106" y1="68" x2="106" y2="205" stroke="var(--ok)" stroke-width="1" stroke-dasharray="2 3" opacity="0.4"/>
+              <text x="56" y="65" font-size="8" fill="var(--ok)" font-family="IBM Plex Mono,monospace" font-weight="700">40</text>
+              <!-- 1k: 50dB y=81 -->
+              <line x1="54" y1="81" x2="220" y2="81" stroke="var(--ok)" stroke-width="1.2" stroke-dasharray="3 2"/>
+              <line x1="226" y1="81" x2="226" y2="205" stroke="var(--ok)" stroke-width="1" stroke-dasharray="2 3" opacity="0.4"/>
+              <text x="56" y="78" font-size="8" fill="var(--ok)" font-family="IBM Plex Mono,monospace" font-weight="700">50</text>
+              <!-- 2k: 65dB y=99 -->
+              <line x1="54" y1="99" x2="280" y2="99" stroke="var(--ok)" stroke-width="1.2" stroke-dasharray="3 2"/>
+              <line x1="286" y1="99" x2="286" y2="205" stroke="var(--ok)" stroke-width="1" stroke-dasharray="2 3" opacity="0.4"/>
+              <text x="56" y="96" font-size="8" fill="var(--ok)" font-family="IBM Plex Mono,monospace" font-weight="700">65</text>
+            </svg>
+
+            <!-- Two example form rows: R (blue) and L (red) -->
+            <div style="display:flex;flex-direction:column;gap:1px;background:var(--rule);border:1px solid var(--rule);border-top:none">
+              <!-- Right ear row -->
+              <div class="ex-form-row" style="border:none">
+                <div class="ex-ear-label" style="color:#c04030">R (&#9675;)</div>
+                <div class="ex-cell ex-filled" style="color:#c04030;border-top-color:#c04030">40<div class="ex-sub">dB</div></div>
+                <div class="ex-cell ex-filled" style="color:#c04030;border-top-color:#c04030">40<div class="ex-sub">dB</div></div>
+                <div class="ex-cell ex-filled" style="color:#c04030;border-top-color:#c04030">50<div class="ex-sub">dB</div></div>
+                <div class="ex-cell ex-filled" style="color:#c04030;border-top-color:#c04030">65<div class="ex-sub">dB</div></div>
+                <div class="ex-cell ex-filled" style="color:#c04030;border-top-color:#c04030">75<div class="ex-sub">dB</div></div>
+                <div class="ex-cell ex-filled" style="color:#c04030;border-top-color:#c04030">85<div class="ex-sub">dB</div></div>
+                <div class="ex-cell ex-empty">&mdash;<div class="ex-sub">NR?</div></div>
+              </div>
+              <!-- Left ear row -->
+              <div class="ex-form-row" style="border:none">
+                <div class="ex-ear-label" style="color:#4a7cc7">L (&#215;)</div>
+                <div class="ex-cell ex-filled" style="color:#4a7cc7;border-top-color:#4a7cc7">40<div class="ex-sub">dB</div></div>
+                <div class="ex-cell ex-filled" style="color:#4a7cc7;border-top-color:#4a7cc7">45<div class="ex-sub">dB</div></div>
+                <div class="ex-cell ex-filled" style="color:#4a7cc7;border-top-color:#4a7cc7">50<div class="ex-sub">dB</div></div>
+                <div class="ex-cell ex-filled" style="color:#4a7cc7;border-top-color:#4a7cc7">60<div class="ex-sub">dB</div></div>
+                <div class="ex-cell ex-filled" style="color:#4a7cc7;border-top-color:#4a7cc7">75<div class="ex-sub">dB</div></div>
+                <div class="ex-cell ex-filled" style="color:#4a7cc7;border-top-color:#4a7cc7">85<div class="ex-sub">dB</div></div>
+                <div class="ex-cell ex-empty">&mdash;<div class="ex-sub">NR?</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="wiz-illus-caption" style="margin-top:10px">
+            The <span style="color:var(--ok);font-weight:600">green dashed lines</span> trace from each value on the axis to the curve, then down into the matching column. <span style="color:#c04030;font-weight:600">Red = right ear (○)</span>, <span style="color:#4a7cc7;font-weight:600">blue = left ear (×)</span>.
+          </div>
+        </div>
+
+        <div class="wiz-actions">
+          <button class="wiz-btn-back" onclick="goStep(2)">&#8592; Back</button>
+          <button class="wiz-btn-next" onclick="showStep3Form()">Now enter your own values &#8594;</button>
+        </div>
+      </div>
+
+      <!-- 3b: THE ACTUAL FORM (hidden until example confirmed) -->
+      <div id="step-3b" style="display:none">
+        <div class="wiz-head" style="padding-top:24px">
+          <div class="wiz-num">STEP 3 OF 4</div>
+          <div class="wiz-title">Enter your own values</div>
+          <div class="wiz-body">
+            Do the same as in the example: for each frequency, read where your curve sits and type the dB value. Leave a column empty if it was not tested.<br><br>
+            If your audiologist recorded <strong>no response</strong> at a frequency — type <span style="color:var(--sim-mark);font-weight:700;letter-spacing:.05em">NR</span> directly into that field instead of a number.
+          </div>
+        </div>
+        <div class="form-grid-nr">
+          <div class="form-cell hdr" style="background:var(--bg)">EAR</div>
+          <div class="form-cell hdr" style="background:var(--bg)">125<br><span style="font-size:7px;font-weight:300">Hz</span></div>
+          <div class="form-cell hdr" style="background:var(--bg)">250<br><span style="font-size:7px;font-weight:300">Hz</span></div>
+          <div class="form-cell hdr" style="background:var(--bg)">500<br><span style="font-size:7px;font-weight:300">Hz</span></div>
+          <div class="form-cell hdr" style="background:var(--bg)">1k<br><span style="font-size:7px;font-weight:300">Hz</span></div>
+          <div class="form-cell hdr" style="background:var(--bg)">2k<br><span style="font-size:7px;font-weight:300">Hz</span></div>
+          <div class="form-cell hdr" style="background:var(--bg)">4k<br><span style="font-size:7px;font-weight:300">Hz</span></div>
+          <div class="form-cell hdr" style="background:var(--bg)">8k<br><span style="font-size:7px;font-weight:300">Hz</span></div>
+          <!-- LEFT EAR -->
+          <div class="form-cell ear-lbl ear-l" style="color:#4a7cc7">L<br><span style="font-size:7px;color:#4a7cc7;font-weight:300;opacity:.7">(&#215;)</span></div>
+          <div class="form-cell"><input type="text" id="l_125"  placeholder="&mdash;" oninput="onInputText(this,'left',125)"><div class="form-sub">dB</div></div>
+          <div class="form-cell"><input type="text" id="l_250"  placeholder="&mdash;" oninput="onInputText(this,'left',250)"><div class="form-sub">dB</div></div>
+          <div class="form-cell"><input type="text" id="l_500"  placeholder="&mdash;" oninput="onInputText(this,'left',500)"><div class="form-sub">dB</div></div>
+          <div class="form-cell"><input type="text" id="l_1000" placeholder="&mdash;" oninput="onInputText(this,'left',1000)"><div class="form-sub">dB</div></div>
+          <div class="form-cell"><input type="text" id="l_2000" placeholder="&mdash;" oninput="onInputText(this,'left',2000)"><div class="form-sub">dB</div></div>
+          <div class="form-cell"><input type="text" id="l_4000" placeholder="&mdash;" oninput="onInputText(this,'left',4000)"><div class="form-sub">dB</div></div>
+          <div class="form-cell"><input type="text" id="l_8000" placeholder="&mdash;" oninput="onInputText(this,'left',8000)"><div class="form-sub">dB</div></div>
+          <!-- RIGHT EAR -->
+          <div class="form-cell ear-lbl ear-r" style="color:#c04030">R<br><span style="font-size:7px;color:#c04030;font-weight:300;opacity:.7">(&#9675;)</span></div>
+          <div class="form-cell"><input type="text" id="r_125"  placeholder="&mdash;" oninput="onInputText(this,'right',125)"><div class="form-sub">dB</div></div>
+          <div class="form-cell"><input type="text" id="r_250"  placeholder="&mdash;" oninput="onInputText(this,'right',250)"><div class="form-sub">dB</div></div>
+          <div class="form-cell"><input type="text" id="r_500"  placeholder="&mdash;" oninput="onInputText(this,'right',500)"><div class="form-sub">dB</div></div>
+          <div class="form-cell"><input type="text" id="r_1000" placeholder="&mdash;" oninput="onInputText(this,'right',1000)"><div class="form-sub">dB</div></div>
+          <div class="form-cell"><input type="text" id="r_2000" placeholder="&mdash;" oninput="onInputText(this,'right',2000)"><div class="form-sub">dB</div></div>
+          <div class="form-cell"><input type="text" id="r_4000" placeholder="&mdash;" oninput="onInputText(this,'right',4000)"><div class="form-sub">dB</div></div>
+          <div class="form-cell"><input type="text" id="r_8000" placeholder="&mdash;" oninput="onInputText(this,'right',8000)"><div class="form-sub">dB</div></div>
+        </div>
+        <div class="form-err" id="formErr">Please enter at least one value to continue.</div>
+        <div class="wiz-actions" style="border-top:1px solid var(--rule)">
+          <button class="wiz-btn-back" onclick="hideStep3Form()">&#8592; Back to example</button>
+          <button class="wiz-btn-next" onclick="goStep(4)">Review my profile &#8594;</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── STEP 4: Review & confirm ── -->
+    <div class="wiz-step hidden" id="step-4">
+      <div class="wiz-head">
+        <div class="wiz-num">STEP 4 OF 4</div>
+        <div class="wiz-title">Review your hearing profile</div>
+        <div class="wiz-body">Here is a summary of what you entered. Check that it looks right, then start the simulation.</div>
+      </div>
+
+      <!-- preview bars — generated dynamically -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--rule);margin:0 0 1px">
+        <div style="background:var(--paper);padding:18px 22px">
+          <div class="ear-head" style="margin-bottom:10px">&#215; LEFT &nbsp;<span class="loss-badge" id="rev-classL"></span></div>
+          <div class="bar-row" id="rev-barsL" style="height:52px;margin-bottom:6px"></div>
+          <div class="ear-pta" id="rev-ptaL"></div>
+          <div class="rev-plain" id="rev-plainL"></div>
+        </div>
+        <div style="background:var(--paper);padding:18px 22px">
+          <div class="ear-head" style="margin-bottom:10px">&#9675; RIGHT &nbsp;<span class="loss-badge" id="rev-classR"></span></div>
+          <div class="bar-row" id="rev-barsR" style="height:52px;margin-bottom:6px"></div>
+          <div class="ear-pta" id="rev-ptaR"></div>
+          <div class="rev-plain" id="rev-plainR"></div>
+        </div>
+      </div>
+
+      <div class="aid-note">
+        The <strong>With Aid</strong> simulation uses a general amplification model. Real hearing aids are individually programmed — so if you wear one, your experience will likely sound different. That is expected, and completely fine.
+      </div>
+
+      <div class="wiz-actions">
+        <button class="wiz-btn-back" onclick="goStep(3)">&#8592; Edit values</button>
+        <button class="wiz-btn-next wiz-btn-go" onclick="applyAudiogram()">&#9654; START SIMULATION</button>
+      </div>
+    </div>
+
+  </div><!-- /panel-b -->
+
+  <!-- PROFILE LABEL -->
+  <div class="profile-label" id="profileLabel">
+    <span>Profile: <strong id="profileName"></strong></span>
+    <button class="profile-edit" onclick="resetToEntry()">&#8592; CHANGE PROFILE</button>
+  </div>
+
+  <!-- DATA STRIP -->
+  <div class="data-strip hide" id="dataStrip">
+    <div class="ear-panel">
+      <div class="ear-head">&#215; LEFT <span class="loss-badge" id="classL"></span></div>
+      <div class="bar-row" id="barsL"></div>
+      <div class="ear-pta" id="ptaL">PTA &mdash; dB HL</div>
+    </div>
+    <div class="ear-panel">
+      <div class="ear-head">&#9675; RIGHT <span class="loss-badge" id="classR"></span></div>
+      <div class="bar-row" id="barsR"></div>
+      <div class="ear-pta" id="ptaR">PTA &mdash; dB HL</div>
+    </div>
+  </div>
+
+  <!-- ASYM WARNING -->
+  <div class="asym-warn hide" id="asymWarn">
+    <strong>ASYMMETRIC HEARING LOSS DETECTED</strong><br>
+    The two ears differ significantly (&gt;15 dB PTA). In L+R mode the simulation averages both ears. Use L / R buttons to hear each ear in isolation.
+  </div>
+
+  <!-- PLAYER -->
+  <div class="player-block hide" id="playerBlock">
+    <div class="wave-outer">
+      <canvas id="waveCanvas"></canvas>
+      <div class="wave-idle" id="waveIdle">&mdash; &mdash; WAVEFORM &mdash; &mdash;</div>
+    </div>
+    <div class="file-row" id="fileRow">
+      <span id="fname"></span>
+      <a href="#" onclick="removeFile(event)">&#215; REMOVE</a>
+    </div>
+    <div class="transport" id="transport">
+      <button class="play-btn" id="playBtn" onclick="togglePlay()">
+        <svg id="playIcon" viewBox="0 0 10 10"><polygon points="2,1 9,5 2,9"/></svg>
+      </button>
+      <div class="prog-wrap" id="progWrap" onclick="seekTo(event)">
+        <div class="prog-bar" id="progBar"></div>
+        <div class="prog-thumb"></div>
+      </div>
+      <div class="vol-wrap">
+        <span class="vol-lbl">VOL</span>
+        <input type="range" id="volSlider" min="0" max="150" value="100" oninput="setVol(this.value)">
+        <span class="vol-pct" id="volPct">100%</span>
+      </div>
+      <span class="time-disp" id="timeDisp">0:00 / 0:00</span>
+    </div>
+    <div class="bottom-row">
+      <div class="col-drop" id="dropZone"
+        onclick="document.getElementById('fileIn').click()"
+        ondragover="event.preventDefault();this.classList.add('over')"
+        ondragleave="this.classList.remove('over')"
+        ondrop="handleDrop(event)">
+        <input type="file" id="fileIn" accept="audio/*" style="display:none" onchange="loadFile(this.files[0])">
+        <div class="drop-lbl">LOAD AUDIO</div>
+        <div class="drop-fmts">WAV &middot; MP3 &middot; OGG &middot; FLAC &middot; M4A</div>
+      </div>
+      <div class="col-spec">
+        <div class="meter-cont" id="meterCont"></div>
+        <div class="spec-lbl">LIVE SPECTRUM</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROL STRIP -->
+  <div class="ctrl-wrap hide" id="ctrlWrap">
+    <div class="ctrl-row">
+      <div class="strip-lbl"><span class="live-dot" id="ldot"></span>MODE</div>
+      <button class="strip-btn sel-orig" id="btn-orig" onclick="setMode('orig')">ORIGINAL</button>
+      <button class="strip-btn" id="btn-sim"  onclick="setMode('sim')">WITHOUT AID</button>
+      <button class="strip-btn" id="btn-aid"  onclick="setMode('aid')">WITH AID</button>
+    </div>
+    <div class="ctrl-row">
+      <div class="strip-lbl">EAR</div>
+      <button class="strip-btn" id="sb-l" onclick="setEar('left')">L</button>
+      <button class="strip-btn sel-ear" id="sb-b" onclick="setEar('both')">L+R</button>
+      <button class="strip-btn" id="sb-r" onclick="setEar('right')">R</button>
+    </div>
+  </div>
+
+  <!-- MATRIX -->
+  <div class="matrix-sec hide" id="matrixSec">
+    <div class="section-head">FILTER MATRIX &mdash; RESIDUAL ATTENUATION IN dB
+      <span style="font-weight:300">(WITH AID = NAL-NL2 approx.)</span>
+    </div>
+    <table class="matrix-table" id="matrixTbl"></table>
+  </div>
+
+  <footer>
+  </footer>
+
+  <!-- ABOUT OVERLAY -->
+  <div class="about-overlay" id="aboutOverlay" onclick="closeAbout(event)">
+    <div class="about-panel" id="aboutPanel">
+      <div class="about-titlebar">
+        <span>DEAF_ANTHROPOLOGIST · about</span>
+        <button class="about-close" onclick="toggleAbout()">×</button>
+      </div>
+      <div class="about-body">
+        <img class="about-portrait" id="aboutPortrait" src="" alt="DEAF_ANTHROPOLOGIST">
+        <div class="about-text">
+          <div class="about-name">DEAF_ANTHROPOLOGIST</div>
+          <div class="about-role">artist · sound designer · researcher</div>
+          <div class="about-section">
+            <div class="about-section-title">artist</div>
+            <div class="about-p">Deaf Anthropologist is the sound and research practice of Hamburg-based artist Gaetano Rago. He is researching how the severe sensorineural hearing loss he has lived with since early childhood shapes hearing and perception, and combines ethnographic methods with experimental sound design. Working with modified tape machines, looping systems, and custom Max patches, he explores how sound transforms and distorts as it passes through machines, memory, and the brain. He works primarily with dancers and visual artists and is part of the international collective Exposure Therapy, which explores the politics and poetics of auditory experience.</div>
+          </div>
+          <div class="about-section">
+            <div class="about-section-title">about this tool</div>
+            <div class="about-p">DEAFMIRROR 2.0 is a browser-based hearing simulation platform. Upload any audio file and experience it filtered through a clinical audiogram — your own or a preset profile. Frequency-specific attenuation is derived from real air conduction thresholds, with and without hearing aid approximation (NAL-NL2 model). No installation required. Everything runs locally in your browser.</div>
+          </div>
+          <div class="about-section">
+            <div class="about-section-title">three modes</div>
+            <div class="about-p">ORIGINAL — unprocessed signal. WITHOUT AID — full unaided loss applied. WITH AID — NAL-NL2 approximation of hearing aid gain, with residual attenuation remaining. Switch between modes while audio plays to hear the difference directly.</div>
+          </div>
+          <div class="about-section">
+            <div class="about-section-title">contact</div>
+            <div class="about-p"><a href="mailto:deaf.anthro@gmail.com" style="color:var(--ink);text-decoration:none;border-bottom:1px solid var(--rule)">deaf.anthro@gmail.com</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+// ═══════════════ CONSTANTS ═══════════════
+const FREQS=[125,250,500,1000,2000,4000,8000];
+const FLBLS=['125','250','500','1k','2k','4k','8k'];
+const L_IDS=['l_125','l_250','l_500','l_1000','l_2000','l_4000','l_8000'];
+const R_IDS=['r_125','r_250','r_500','r_1000','r_2000','r_4000','r_8000'];
+const NR_DB=120;
+
+// ═══════════════ PRESETS ═══════════════
+const PRESETS=[
+  {
+    id:'noise', tag:'MILD / BILATERAL',
+    name:"Can't follow conversations in noise",
+    desc:'Mild high-frequency loss in both ears. Speech in quiet is fine; noisy environments become exhausting.',
+    L:{125:10,250:10,500:15,1000:20,2000:35,4000:50,8000:55},
+    R:{125:10,250:10,500:15,1000:20,2000:35,4000:50,8000:55}
+  },
+  {
+    id:'muffled', tag:'MODERATE / BILATERAL',
+    name:'Music sounds muffled',
+    desc:'Moderate flat loss across all frequencies. Consonants are hard to distinguish. Volume helps, clarity does not.',
+    L:{125:40,250:45,500:50,1000:50,2000:55,4000:60,8000:65},
+    R:{125:40,250:45,500:50,1000:50,2000:55,4000:60,8000:65}
+  },
+  {
+    id:'hf-gone', tag:'SEVERE / HIGH-FREQUENCY',
+    name:'High frequencies gone — speech still okay',
+    desc:'Severe sloping loss. Bass and low mids are intact. High-pitched sounds — s, f, t — are mostly gone.',
+    L:{125:15,250:20,500:25,1000:40,2000:65,4000:85,8000:90},
+    R:{125:15,250:20,500:25,1000:40,2000:65,4000:85,8000:90}
+  },
+  {
+    id:'one-ear', tag:'PROFOUND / UNILATERAL',
+    name:'Profound loss, one ear',
+    desc:'Right ear near-normal. Left ear profound loss with no response at high frequencies. No stereo perception.',
+    L:{125:80,250:90,500:95,1000:100,2000:105,4000:110},
+    LNR:[8000],
+    R:{125:10,250:10,500:15,1000:15,2000:20,4000:25,8000:30}
+  },
+  {
+    id:'cookie', tag:'MODERATE / MID-FREQUENCY',
+    name:'Mid-range dip — cookie-bite loss',
+    desc:'Low and high frequencies are preserved but the middle range — where most speech sits — is significantly reduced.',
+    L:{125:20,250:25,500:55,1000:65,2000:60,4000:30,8000:25},
+    R:{125:20,250:25,500:55,1000:65,2000:60,4000:30,8000:25}
+  },
+  {
+    id:'age', tag:'MILD-MODERATE / PRESBYACUSIS',
+    name:'Age-related hearing loss',
+    desc:'Typical age-related pattern: low frequencies intact, gradual rolloff from 2k upward. Very common after 60.',
+    L:{125:10,250:10,500:15,1000:20,2000:30,4000:50,8000:70},
+    R:{125:10,250:15,500:15,1000:25,2000:35,4000:55,8000:75}
+  }
+];
+
+// ═══════════════ STATE ═══════════════
+let AG={left:{},right:{}}, NR={left:{},right:{}};
+let applied=false, curEar='both', curMode='orig';
+let ctx,gainNode,analyser,srcNode,filters=[];
+let audioBuf=null,isPlaying=false,pauseOff=0,startTime=0,rafId=null;
+let selectedPreset=null;
+let buildCfg={degree:'mild',shape:'flat',ears:'both'};
+let currentProfileName='';
+
+// ═══════════════ THEME ═══════════════
+function toggleTheme(){
+  document.body.classList.toggle('dark');
+  document.getElementById('theme-toggle').textContent=
+    document.body.classList.contains('dark')?'\u25D1 LIGHT':'\u25D1 INVERT';
+  if(audioBuf) drawWave(audioBuf);
+}
+
+// ═══════════════ DOORS / PANELS ═══════════════
+function openDoor(which){
+  // reset the OTHER path's state before switching
+  if(which==='b'){
+    // coming into Path B — clear any preset/builder data
+    resetAGState();
+    // reset builder buttons to defaults
+    document.querySelectorAll('#build-degree .b-btn').forEach((b,i)=>b.classList.toggle('on',i===0));
+    document.querySelectorAll('#build-shape .b-btn').forEach((b,i)=>b.classList.toggle('on',i===0));
+    document.querySelectorAll('#build-ears .b-btn').forEach((b,i)=>b.classList.toggle('on',i===0));
+    buildCfg={degree:'mild',shape:'flat',ears:'both'};
+    // reset wizard to step 1 + sub-panels
+    goStep(1);
+    document.getElementById('step-3a').style.display='block';
+    document.getElementById('step-3b').style.display='none';
+  } else {
+    // coming into Path A — clear form fields
+    resetAGState();
+    // deselect any preset card
+    selectedPreset=null;
+    document.querySelectorAll('.preset-card').forEach(c=>c.classList.remove('sel'));
+  }
+  // always hide downstream and pause when switching doors
+  pausePlayback();
+  ['dataStrip','playerBlock','ctrlWrap','matrixSec','asymWarn'].forEach(id=>
+    document.getElementById(id).classList.add('hide'));
+  document.getElementById('profileLabel').classList.remove('on');
+  applied=false;
+
+  document.getElementById('door-a').classList.toggle('active', which==='a');
+  document.getElementById('door-b').classList.toggle('active', which==='b');
+  document.getElementById('panel-a').classList.toggle('open', which==='a');
+  document.getElementById('panel-b').classList.toggle('open', which==='b');
+}
+
+function resetAGState(){
+  AG={left:{},right:{}}; NR={left:{},right:{}};
+  FREQS.forEach((hz,i)=>{
+    [['left',L_IDS],['right',R_IDS]].forEach(([ear,ids])=>{
+      const el=document.getElementById(ids[i]);
+      if(el){el.value='';el.classList.remove('has-val','is-nr');}
+      const btn=document.getElementById('nr-'+ear[0]+'-'+hz);
+      if(btn) btn.classList.remove('active');
+    });
+  });
+  const fe=document.getElementById('formErr');
+  if(fe) fe.classList.remove('on');
+}
+
+function pausePlayback(){
+  if(!isPlaying) return;
+  pauseOff=ctx.currentTime-startTime;
+  try{srcNode.stop();}catch(e){}
+  srcNode=null; isPlaying=false;
+  cancelAnimationFrame(rafId);
+  document.getElementById('playIcon').innerHTML='<polygon points="2,1 9,5 2,9"/>';
+}
+
+function resetToEntry(){
+  pausePlayback();
+  ['dataStrip','playerBlock','ctrlWrap','matrixSec','asymWarn'].forEach(id=>
+    document.getElementById(id).classList.add('hide'));
+  document.getElementById('profileLabel').classList.remove('on');
+  applied=false;
+  if(ctx) rebuildFilters();
+  // reset wizard to step 1
+  goStep(1);
+  document.getElementById('step-3a').style.display='block';
+  document.getElementById('step-3b').style.display='none';
+  const fe=document.getElementById('formErr');
+  if(fe) fe.classList.remove('on');
+  document.getElementById('doorsEl').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ═══════════════ SUBNAV ═══════════════
+function switchSubnav(which){
+  document.getElementById('snav-preset').classList.toggle('on',which==='preset');
+  document.getElementById('snav-build').classList.toggle('on',which==='build');
+  document.getElementById('sub-preset').classList.toggle('on',which==='preset');
+  document.getElementById('sub-build').classList.toggle('on',which==='build');
+}
+
+// ═══════════════ PRESET GALLERY ═══════════════
+function buildPresetGrid(){
+  const grid=document.getElementById('presetGrid');
+  grid.innerHTML='';
+  PRESETS.forEach(p=>{
+    const card=document.createElement('div');
+    card.className='preset-card'; card.id='card-'+p.id;
+    card.onclick=()=>selectPreset(p.id);
+    // mini bars (L, speech freqs only for brevity)
+    const barHtml=FREQS.map(f=>{
+      const isNR=(p.LNR||[]).includes(f);
+      const v=p.L[f];
+      const h=isNR?100:(v!==undefined?Math.min(v/120,1)*100:5);
+      const cls=isNR?' nr':'';
+      return `<div class="p-bar${cls}" style="height:${h}%"></div>`;
+    }).join('');
+    card.innerHTML=`
+      <div class="preset-tag">${p.tag}</div>
+      <div class="preset-name">${p.name}</div>
+      <div class="preset-desc">${p.desc}</div>
+      <div class="preset-bars">${barHtml}</div>`;
+    grid.appendChild(card);
+  });
+}
+
+function selectPreset(id){
+  selectedPreset=id;
+  document.querySelectorAll('.preset-card').forEach(c=>c.classList.remove('sel'));
+  const card=document.getElementById('card-'+id);
+  card.classList.add('sel');
+  // brief flash, then apply
+  setTimeout(()=>applyPreset(), 220);
+}
+
+function applyPreset(){
+  if(!selectedPreset){ selectPreset(PRESETS[0].id); }
+  const p=PRESETS.find(x=>x.id===selectedPreset)||PRESETS[0];
+  loadAGData(p.L, p.R, p.LNR||[], p.RNR||[]);
+  currentProfileName=p.name;
+  finalizeApply('preset:'+p.name);
+}
+
+// ═══════════════ BUILDER ═══════════════
+function setBuild(key,btn){
+  buildCfg[key]=btn.dataset.v;
+  btn.closest('.builder-opts').querySelectorAll('.b-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+function generateFromBuilder(){
+  const {degree,shape,ears}=buildCfg;
+  // base levels per degree (at 1k reference)
+  const base={mild:30,moderate:50,severe:70,profound:95}[degree];
+  // shape modifiers per frequency index (0=125 … 6=8k)
+  const shapes={
+    flat:    [0,0,0,0,0,0,0],
+    sloping: [-20,-15,-10,0,15,30,40],
+    cookie:  [-15,-10,10,20,15,0,-10],
+    reverse: [30,20,10,0,-10,-15,-20]
+  };
+  const mods=shapes[shape];
+  const vals={};
+  FREQS.forEach((f,i)=>{
+    vals[f]=Math.min(120,Math.max(0,base+mods[i]));
+  });
+  const both={...vals};
+  if(ears==='both')   return {L:both,R:both,LNR:[],RNR:[]};
+  if(ears==='left')   return {L:both,R:{},LNR:[],RNR:[]};
+  /* right */         return {L:{},R:both,LNR:[],RNR:[]};
+}
+
+function applyBuilder(){
+  const gen=generateFromBuilder();
+  loadAGData(gen.L, gen.R, gen.LNR, gen.RNR);
+  const deg=buildCfg.degree[0].toUpperCase()+buildCfg.degree.slice(1);
+  const shp=buildCfg.shape[0].toUpperCase()+buildCfg.shape.slice(1);
+  const ear=buildCfg.ears==='both'?'both ears':buildCfg.ears+' ear only';
+  currentProfileName=`${deg} / ${shp} / ${ear}`;
+  finalizeApply('builder');
+}
+
+// ═══════════════ LOAD AG DATA (shared path) ═══════════════
+function loadAGData(L,R,LNR,RNR){
+  // reset
+  AG={left:{},right:{}}; NR={left:{},right:{}};
+  FREQS.forEach((hz,i)=>{
+    [['left',L_IDS[i],'l'],['right',R_IDS[i],'r']].forEach(([ear,id,pfx])=>{
+      const el=document.getElementById(id);
+      const src=ear==='left'?L:R;
+      const nrList=ear==='left'?LNR:RNR;
+      if(nrList.includes(hz)){
+        NR[ear][hz]=true;
+        if(el){el.value='';el.classList.add('is-nr');el.classList.remove('has-val');}
+        const btn=document.getElementById('nr-'+pfx+'-'+hz);
+        if(btn) btn.classList.add('active');
+      } else if(src[hz]!==undefined){
+        AG[ear][hz]=src[hz];
+        if(el){el.value=src[hz];el.classList.add('has-val');el.classList.remove('is-nr');}
+        const btn=document.getElementById('nr-'+pfx+'-'+hz);
+        if(btn) btn.classList.remove('active');
+      } else {
+        AG[ear][hz]=undefined;
+        if(el){el.value='';el.classList.remove('has-val','is-nr');}
+        const btn=document.getElementById('nr-'+pfx+'-'+hz);
+        if(btn) btn.classList.remove('active');
+      }
+    });
+  });
+}
+
+// ═══════════════ FINALIZE APPLY ═══════════════
+function finalizeApply(source){
+  applied=true;
+  ['dataStrip','playerBlock','ctrlWrap','matrixSec'].forEach(id=>
+    document.getElementById(id).classList.remove('hide'));
+  updateBars();
+  buildMatrix();
+  checkAsymmetry();
+  if(ctx) rebuildFilters();
+  // profile label
+  document.getElementById('profileName').textContent=currentProfileName;
+  document.getElementById('profileLabel').classList.add('on');
+  // always close panels and doors
+  document.getElementById('panel-a').classList.remove('open');
+  document.getElementById('panel-b').classList.remove('open');
+  document.getElementById('door-a').classList.remove('active');
+  document.getElementById('door-b').classList.remove('active');
+  document.getElementById('dataStrip').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// ═══════════════ WIZARD STEP NAV ═══════════════
+let currentStep = 1;
+function goStep(n){
+  // validate step 3 before advancing to 4 — only if 3b was shown
+  if(n === 4){
+    updateAGFromForm();
+    const fe=document.getElementById('formErr');
+    if(fe) fe.classList.remove('on');
+    if(!hasVal()){
+      // ensure step-3b is visible so user can enter values
+      showStep3Form();
+      if(fe) fe.classList.add('on');
+      return;
+    }
+    renderReview();
+  }
+  // hide all steps
+  [1,2,3,4].forEach(i=>{
+    document.getElementById('step-'+i).classList.add('hidden');
+    const pip=document.getElementById('pip-'+i);
+    pip.classList.remove('active','done');
+    if(i < n) pip.classList.add('done');
+  });
+  // show target
+  document.getElementById('step-'+n).classList.remove('hidden');
+  document.getElementById('pip-'+n).classList.add('active');
+  // update lines
+  [1,2,3].forEach(i=>{
+    const line=document.getElementById('line-'+i+(i+1));
+    if(line) line.classList.toggle('done', i < n);
+  });
+  currentStep = n;
+  // scroll step into view
+  document.getElementById('panel-b').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function renderReview(){
+  updateAGFromForm();
+  ['left','right'].forEach(ear=>{
+    const suffix = ear==='left'?'L':'R';
+    const cont = document.getElementById('rev-bars'+suffix);
+    cont.innerHTML='';
+    FREQS.forEach((hz,i)=>{
+      const isNR=NR[ear][hz],val=AG[ear][hz],has=isNR||val!==undefined;
+      const wrap=document.createElement('div');wrap.className='bar-wrap';
+      const bar=document.createElement('div');
+      bar.className='bar'+(isNR?' nr':has?' on':'');
+      bar.style.height=(isNR?100:val!==undefined?Math.min(val/120,1)*100:8)+'%';
+      const lbl=document.createElement('div');lbl.className='bar-hz';
+      lbl.textContent=isNR?'NR':FLBLS[i];
+      if(isNR) lbl.style.color='var(--sim-mark)';
+      wrap.appendChild(bar);wrap.appendChild(lbl);cont.appendChild(wrap);
+    });
+    const pta=calcPTA(ear),cl=classifyLoss(pta);
+    document.getElementById('rev-pta'+suffix).innerHTML=
+      pta!==null?`PTA <strong>${pta} dB HL</strong>`:'PTA &mdash; dB HL';
+    const badge=document.getElementById('rev-class'+suffix);
+    if(cl){badge.textContent=cl.label;badge.className='loss-badge '+cl.cls;}
+    else{badge.textContent='';badge.className='loss-badge';}
+    // plain language
+    const plain=document.getElementById('rev-plain'+suffix);
+    if(pta!==null){
+      const desc={
+        'NORMAL':'Hearing within normal range.',
+        'MILD':'Mild hearing loss. Quiet speech may be difficult.',
+        'MODERATE':'Moderate loss. Everyday conversation requires effort.',
+        'MOD-SEV':'Moderate-to-severe loss. Hearing aids are typically needed.',
+        'SEVERE':'Severe loss. Speech is very hard to follow without amplification.',
+        'PROFOUND':'Profound loss. Very little or no usable hearing.'
+      }[cl?cl.label:'']||'';
+      plain.textContent=desc;
+    } else {
+      plain.textContent='No values entered for this ear.';
+    }
+  });
+}
+
+
+function onInputText(el, ear, hz){
+  const raw = el.value.trim().toUpperCase();
+  if(raw === 'NR'){
+    NR[ear][hz] = true;
+    AG[ear][hz] = undefined;
+    el.classList.add('is-nr');
+    el.classList.remove('has-val');
+  } else {
+    NR[ear][hz] = false;
+    el.classList.remove('is-nr');
+    const num = parseFloat(raw);
+    if(!isNaN(num) && raw !== ''){
+      AG[ear][hz] = num;
+      el.classList.add('has-val');
+    } else {
+      AG[ear][hz] = undefined;
+      el.classList.remove('has-val');
+    }
+  }
+  updateBars();
+}
+
+
+function showStep3Form(){
+  document.getElementById('step-3a').style.display='none';
+  document.getElementById('step-3b').style.display='block';
+  document.getElementById('panel-b').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function hideStep3Form(){
+  document.getElementById('step-3b').style.display='none';
+  document.getElementById('step-3a').style.display='block';
+}
+
+function onInput(el,ear,hz){
+  const v=el.value.trim();
+  if(v!==''&&NR[ear][hz]){
+    NR[ear][hz]=false;
+    el.classList.remove('is-nr');
+    const btn=document.getElementById('nr-'+ear[0]+'-'+hz);
+    if(btn) btn.classList.remove('active');
+  }
+  el.classList.toggle('has-val',v!=='');
+  updateAGFromForm(); updateBars();
+}
+function toggleNR(ear,hz){
+  const id=(ear==='left'?'l':'r')+'_'+hz;
+  const el=document.getElementById(id);
+  const btn=document.getElementById('nr-'+ear[0]+'-'+hz);
+  NR[ear][hz]=!NR[ear][hz];
+  if(NR[ear][hz]){
+    if(el){el.value='';el.classList.add('is-nr');el.classList.remove('has-val');}
+    if(btn) btn.classList.add('active');
+    AG[ear][hz]=undefined;
+  } else {
+    if(el) el.classList.remove('is-nr');
+    if(btn) btn.classList.remove('active');
+  }
+  updateAGFromForm(); updateBars();
+}
+function updateAGFromForm(){
+  FREQS.forEach((hz,i)=>{
+    [['left',L_IDS],['right',R_IDS]].forEach(([ear,ids])=>{
+      if(NR[ear][hz]){AG[ear][hz]=undefined;return;}
+      const el=document.getElementById(ids[i]);
+      if(!el){return;}
+      const raw=(el.value||'').trim().toUpperCase();
+      if(raw==='NR'){NR[ear][hz]=true;AG[ear][hz]=undefined;return;}
+      AG[ear][hz]=(raw!==''&&!isNaN(parseFloat(raw)))?parseFloat(raw):undefined;
+    });
+  });
+}
+function hasVal(){
+  return FREQS.some(hz=>AG.left[hz]!==undefined||AG.right[hz]!==undefined||NR.left[hz]||NR.right[hz]);
+}
+function clearForm(){
+  FREQS.forEach((hz,i)=>{
+    [['left',L_IDS],['right',R_IDS]].forEach(([ear,ids])=>{
+      const el=document.getElementById(ids[i]);
+      if(el){el.value='';el.classList.remove('has-val','is-nr');}
+      NR[ear][hz]=false;
+      const btn=document.getElementById('nr-'+ear[0]+'-'+hz);
+      if(btn) btn.classList.remove('active');
+    });
+  });
+  AG={left:{},right:{}};
+  updateBars();
+  const fe=document.getElementById('formErr');
+  if(fe) fe.classList.remove('on');
+}
+function applyAudiogram(){
+  updateAGFromForm();
+  if(!hasVal()){
+    document.getElementById('formErr').classList.add('on');
+    return;
+  }
+  currentProfileName='Personal audiogram';
+  finalizeApply('form');
+}
+
+// ═══════════════ AUDIOGRAM MATH ═══════════════
+function interpAG(ear,hz){
+  const keys=FREQS.filter(f=>AG[ear][f]!==undefined||NR[ear][f]).sort((a,b)=>a-b);
+  if(!keys.length) return 0;
+  const val=f=>NR[ear][f]?NR_DB:AG[ear][f];
+  if(keys.length===1) return val(keys[0]);
+  if(hz<=keys[0]) return val(keys[0]);
+  if(hz>=keys[keys.length-1]) return val(keys[keys.length-1]);
+  for(let i=0;i<keys.length-1;i++){
+    if(hz>=keys[i]&&hz<=keys[i+1]){
+      const t=(hz-keys[i])/(keys[i+1]-keys[i]);
+      return val(keys[i])*(1-t)+val(keys[i+1])*t;
+    }
+  }
+  return 0;
+}
+function attFor(ear,hz){return Math.max(0,interpAG(ear,hz)-20);}
+function nalGain(ear,hz){
+  const loss=interpAG(ear,hz);
+  let g=loss*0.78;
+  if(hz>=2000) g*=1.15;
+  if(hz>=4000) g*=1.10;
+  if(hz<=250)  g*=0.40;
+  else if(hz<=500) g*=0.65;
+  return Math.max(0,attFor(ear,hz)-Math.min(g,65));
+}
+function calcPTA(ear){
+  const v=[500,1000,2000].map(f=>NR[ear][f]?NR_DB:AG[ear][f]).filter(x=>x!==undefined);
+  return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null;
+}
+function classifyLoss(pta){
+  if(pta===null) return null;
+  if(pta<=20) return{label:'NORMAL',cls:'loss-normal'};
+  if(pta<=35) return{label:'MILD',cls:'loss-mild'};
+  if(pta<=50) return{label:'MODERATE',cls:'loss-moderate'};
+  if(pta<=65) return{label:'MOD-SEV',cls:'loss-severe'};
+  if(pta<=80) return{label:'SEVERE',cls:'loss-severe'};
+  return{label:'PROFOUND',cls:'loss-profound'};
+}
+function checkAsymmetry(){
+  const pL=calcPTA('left'),pR=calcPTA('right');
+  const warn=document.getElementById('asymWarn');
+  (pL!==null&&pR!==null&&Math.abs(pL-pR)>15)
+    ?warn.classList.remove('hide'):warn.classList.add('hide');
+}
+
+// ═══════════════ BARS ═══════════════
+function updateBars(){
+  ['left','right'].forEach(ear=>{
+    const cont=document.getElementById(ear==='left'?'barsL':'barsR');
+    cont.innerHTML='';
+    FREQS.forEach((hz,i)=>{
+      const isNR=NR[ear][hz],val=AG[ear][hz],has=isNR||val!==undefined;
+      const wrap=document.createElement('div');wrap.className='bar-wrap';
+      const bar=document.createElement('div');
+      bar.className='bar'+(isNR?' nr':has?' on':'');
+      bar.style.height=(isNR?100:val!==undefined?Math.min(val/120,1)*100:8)+'%';
+      const lbl=document.createElement('div');lbl.className='bar-hz';
+      lbl.textContent=isNR?'NR':FLBLS[i];
+      if(isNR) lbl.style.color='var(--sim-mark)';
+      wrap.appendChild(bar);wrap.appendChild(lbl);cont.appendChild(wrap);
+    });
+    const pta=calcPTA(ear),cl=classifyLoss(pta);
+    document.getElementById(ear==='left'?'ptaL':'ptaR').innerHTML=
+      pta!==null?`PTA <strong>${pta} dB HL</strong>`:'PTA &mdash; dB HL';
+    const badge=document.getElementById(ear==='left'?'classL':'classR');
+    if(cl){badge.textContent=cl.label;badge.className='loss-badge '+cl.cls;}
+    else{badge.textContent='';badge.className='loss-badge';}
+  });
+}
+
+// ═══════════════ MATRIX ═══════════════
+function buildMatrix(){
+  const tbl=document.getElementById('matrixTbl');
+  const hc=a=>a===0?'h0':a<15?'h1':a<30?'h2':a<45?'h3':a<60?'h4':'h5';
+  let h='<thead><tr><th>MODE</th>';
+  FLBLS.forEach(l=>h+=`<th>${l} Hz</th>`);
+  h+='</tr></thead><tbody>';
+  ['left','right'].forEach(ear=>{
+    h+=`<tr><td style="color:var(--sim-mark)">${ear==='left'?'L':'R'} &mdash; WITHOUT AID</td>`;
+    FREQS.forEach(f=>{
+      if(NR[ear][f]) h+=`<td><span class="nr-cell">NR</span></td>`;
+      else{const a=Math.round(attFor(ear,f));h+=`<td><span class="att-chip ${hc(a)}">&#8722;${a}</span></td>`;}
+    });
+    h+='</tr>';
+  });
+  ['left','right'].forEach(ear=>{
+    h+=`<tr><td style="color:var(--aid-mark)">${ear==='left'?'L':'R'} &mdash; WITH AID</td>`;
+    FREQS.forEach(f=>{
+      if(NR[ear][f]) h+=`<td><span class="nr-cell">NR</span></td>`;
+      else{const a=Math.round(nalGain(ear,f));h+=`<td><span class="att-chip ${hc(a)}">&#8722;${a}</span></td>`;}
+    });
+    h+='</tr>';
+  });
+  tbl.innerHTML=h+'</tbody>';
+}
+
+// ═══════════════ EAR / MODE ═══════════════
+function setEar(e){
+  curEar=e;
+  ['sb-l','sb-b','sb-r'].forEach(id=>document.getElementById(id).classList.remove('sel-ear'));
+  document.getElementById({left:'sb-l',both:'sb-b',right:'sb-r'}[e]).classList.add('sel-ear');
+  if(ctx) rebuildFilters();
+}
+function setMode(m){
+  curMode=m;
+  document.getElementById('btn-orig').className='strip-btn'+(m==='orig'?' sel-orig':'');
+  document.getElementById('btn-sim').className='strip-btn'+(m==='sim'?' sel-sim':'');
+  document.getElementById('btn-aid').className='strip-btn'+(m==='aid'?' sel-aid':'');
+  const dot=document.getElementById('ldot');
+  dot.className='live-dot';dot.style.background=dot.style.boxShadow='';
+  if(m==='sim') dot.classList.add('on');
+  else if(m==='aid'){dot.classList.add('on');dot.style.background='var(--aid-mark)';dot.style.boxShadow='0 0 0 3px var(--aid-faint)';}
+  if(ctx) rebuildFilters();
+}
+
+// ═══════════════ AUDIO ENGINE ═══════════════
+function initCtx(){
+  if(!ctx){
+    ctx=new(window.AudioContext||window.webkitAudioContext)();
+    gainNode=ctx.createGain();
+    analyser=ctx.createAnalyser();
+    analyser.fftSize=2048;analyser.smoothingTimeConstant=0.8;
+    initMeter();
+  }
+}
+function rebuildFilters(){
+  try{gainNode.disconnect();}catch(e){}
+  filters.forEach(f=>{try{f.disconnect();}catch(e){}});
+  filters=[];
+  if(curMode==='orig'||!applied){
+    analyser.smoothingTimeConstant=0.8;
+    gainNode.connect(analyser);analyser.connect(ctx.destination);return;
+  }
+  const attFn=(ear,hz)=>curMode==='sim'?attFor(ear,hz):nalGain(ear,hz);
+  filters=FREQS.map(hz=>{
+    const f=ctx.createBiquadFilter();
+    f.type='peaking';f.frequency.value=hz;f.Q.value=curMode==='aid'?0.8:1.4;
+    f.gain.value=-(curEar==='both'?(attFn('left',hz)+attFn('right',hz))/2:attFn(curEar,hz));
+    return f;
+  });
+  analyser.smoothingTimeConstant=curMode==='aid'?0.97:0.8;
+  for(let i=0;i<filters.length-1;i++) filters[i].connect(filters[i+1]);
+  gainNode.connect(filters[0]);filters[filters.length-1].connect(analyser);analyser.connect(ctx.destination);
+}
+
+// ═══════════════ FILE / PLAYBACK ═══════════════
+function loadFile(file){
+  if(!file||!file.type.startsWith('audio/')) return;
+  initCtx();
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    ctx.decodeAudioData(ev.target.result,buf=>{
+      audioBuf=buf;pauseOff=0;
+      document.getElementById('fname').textContent=file.name;
+      document.getElementById('fileRow').style.display='flex';
+      document.getElementById('transport').style.display='flex';
+      document.getElementById('waveIdle').style.display='none';
+      drawWave(buf);rebuildFilters();
+    });
+  };
+  reader.readAsArrayBuffer(file);
+}
+function handleDrop(e){
+  e.preventDefault();document.getElementById('dropZone').classList.remove('over');
+  const f=e.dataTransfer.files[0];if(f) loadFile(f);
+}
+function removeFile(e){
+  e.preventDefault();
+  if(srcNode){try{srcNode.stop();}catch(ex){}srcNode=null;}
+  isPlaying=false;pauseOff=0;audioBuf=null;cancelAnimationFrame(rafId);
+  document.getElementById('fileRow').style.display='none';
+  document.getElementById('transport').style.display='none';
+  document.getElementById('waveIdle').style.display='flex';
+  const c=document.getElementById('waveCanvas');
+  c.getContext('2d').clearRect(0,0,c.width,c.height);
+  document.getElementById('playIcon').innerHTML='<polygon points="2,1 9,5 2,9"/>';
+  document.getElementById('progBar').style.width='0%';
+  document.getElementById('timeDisp').textContent='0:00 / 0:00';
+}
+function togglePlay(){
+  if(!audioBuf) return;initCtx();
+  if(isPlaying){
+    pauseOff=ctx.currentTime-startTime;srcNode.stop();srcNode=null;isPlaying=false;
+    document.getElementById('playIcon').innerHTML='<polygon points="2,1 9,5 2,9"/>';
+    cancelAnimationFrame(rafId);
+  } else startPlayback(pauseOff);
+}
+function startPlayback(off){
+  if(srcNode){try{srcNode.stop();}catch(e){}}
+  srcNode=ctx.createBufferSource();srcNode.buffer=audioBuf;srcNode.loop=true;
+  srcNode.connect(gainNode);rebuildFilters();
+  startTime=ctx.currentTime-off;srcNode.start(0,off%audioBuf.duration);isPlaying=true;
+  document.getElementById('playIcon').innerHTML='<rect x="2" y="1" width="2.5" height="8"/><rect x="5.5" y="1" width="2.5" height="8"/>';
+  rafId=requestAnimationFrame(updateProg);
+}
+function updateProg(){
+  if(!isPlaying||!audioBuf) return;
+  const el=(ctx.currentTime-startTime)%audioBuf.duration;
+  document.getElementById('progBar').style.width=(el/audioBuf.duration*100)+'%';
+  document.getElementById('timeDisp').textContent=fmt(el)+' / '+fmt(audioBuf.duration);
+  rafId=requestAnimationFrame(updateProg);
+}
+function seekTo(e){
+  if(!audioBuf) return;
+  const rect=e.currentTarget.getBoundingClientRect();
+  const off=((e.clientX-rect.left)/rect.width)*audioBuf.duration;
+  pauseOff=off;
+  if(isPlaying) startPlayback(off);
+  else document.getElementById('progBar').style.width=((off/audioBuf.duration)*100)+'%';
+}
+function setVol(v){if(gainNode) gainNode.gain.value=v/100;document.getElementById('volPct').textContent=v+'%';}
+function fmt(s){const m=Math.floor(s/60);return m+':'+String(Math.floor(s%60)).padStart(2,'0');}
+
+// ═══════════════ WAVEFORM ═══════════════
+function drawWave(buf){
+  const canvas=document.getElementById('waveCanvas');
+  const W=canvas.offsetWidth,H=canvas.offsetHeight;
+  canvas.width=W;canvas.height=H;
+  const c=canvas.getContext('2d'),data=buf.getChannelData(0);
+  const step=Math.ceil(data.length/W),mid=H/2;
+  const dark=document.body.classList.contains('dark');
+  c.strokeStyle=dark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)';
+  c.lineWidth=1;c.beginPath();c.moveTo(0,mid);c.lineTo(W,mid);c.stroke();
+  c.strokeStyle=dark?'rgba(200,200,190,0.55)':'rgba(14,14,14,0.35)';
+  c.lineWidth=1;c.beginPath();
+  for(let x=0;x<W;x++){
+    let mx=0;for(let j=0;j<step;j++){const v=Math.abs(data[x*step+j]||0);if(v>mx)mx=v;}
+    const y=mid-mx*mid*0.9;x===0?c.moveTo(x,y):c.lineTo(x,y);
+  }
+  c.stroke();
+}
+
+// ═══════════════ METER ═══════════════
+function initMeter(){
+  const cont=document.getElementById('meterCont');cont.innerHTML='';
+  FLBLS.forEach(lbl=>{
+    const col=document.createElement('div');col.className='m-col';
+    const bar=document.createElement('div');bar.className='m-bar';bar.style.height='0px';
+    const hz=document.createElement('div');hz.className='m-hz';hz.textContent=lbl;
+    col.appendChild(bar);col.appendChild(hz);cont.appendChild(col);
+  });
+  drawMeter();
+}
+function drawMeter(){
+  requestAnimationFrame(drawMeter);
+  if(!analyser) return;
+  const data=new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(data);
+  const sr=ctx?ctx.sampleRate:44100,binHz=sr/analyser.fftSize;
+  const cols=document.querySelectorAll('.m-bar');
+  const maxH=(document.getElementById('meterCont').offsetHeight||100)-20;
+  FREQS.forEach((hz,i)=>{
+    const bin=Math.round(hz/binHz);
+    const v=data[Math.min(bin,data.length-1)]/255;
+    cols[i].style.height=Math.max(2,v*maxH)+'px';
+    cols[i].style.opacity=0.15+v*0.7;
+  });
+}
+
+// ═══════════════ LANDING ═══════════════
+function enterApp(){
+  const l=document.getElementById('landing');
+  l.classList.add('gone');
+  setTimeout(()=>{ l.style.display='none'; }, 520);
+}
+document.getElementById('enterBtn').addEventListener('click', enterApp);
+
+// ═══════════════ INIT ═══════════════
+buildPresetGrid();
+
+// ═══════════════ ABOUT / PORTRAIT ═══════════════
+function toggleAbout(){
+  document.getElementById('aboutOverlay').classList.toggle('open');
+}
+function closeAbout(e){
+  if(e.target===document.getElementById('aboutOverlay')) toggleAbout();
+}
+function triggerGlitch(){
+  const g=document.getElementById('portraitGlitch');
+  g.classList.remove('active');
+  void g.offsetWidth;
+  g.classList.add('active');
+  setTimeout(()=>g.classList.remove('active'),220);
+}
+(function(){
+  const src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGBwgHBgkIBwgKCgkLDRYPDQwMDRsUFRAWIB0iIiAdHx8kKDQsJCYxJx8fLT0tMTU3Ojo6Iys/RD84QzQ5Ojf/wAALCADCAKABAREA/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/9oACAEBAAA/APW7Q/6LF/uCpCaTNJmkzRmkzRRRRS0UZoopc0ZpQacDUFof9Fi/3BUmaSkzRmkzRmjNGaXNGaM0UUUUUtGaUGorX/j2i/3BUlJSUUhIHWoJbqOMcms2512KLOADWdJ4sVG+5xRH4viY4KgGrI8TRHHTmrsGrpMPlIq2t3u9KkWbNPD5pwalzS5ozSiorX/j1i/3BUlFNJqKWUIO1ZV5qRQEKR+dc/e6nKxPzfrWHdXzknJrHur5xnGKyZtQlDZVsH2oh1i4DAM5rpNI1mYEZY12Wn6g0gGTWzFMWqyjmp1apAacKKWorT/j1i/3BUtIajkbArI1C4wCBXN39yckViXFxyayby4PIBrFupzk81QeQnvUe9s5zWjp186MBXaaPqTnAIrr7C6LqMitWKTNWUepVapAadRUdp/x6xf7gqSkNQXB+U1zupOctXM3jncayJzyax7tzzWRcHnrVVjTc1JCzK4K5rp9ImkyOGruNJmkKrlWrpLdiQODVxDU6mpRThS1Hb/8e8X+4P5VJSHpVG+uI4UPmEj8K5PU9VtASPMP/fJrl77WLJWOZG/75NZM2sWhziRv++DWZcXsLk7Wb8qzpZAx4zTUheVgFUkmr0WkTlgroQSMitGw0GUzhWArs9K0IRhSRXT2VkI8DFacUWDirCJg1MFxTwKUUtR2/wDx7xf7g/lUlJWTrKAxGvPdVQCRvrXOTLGJWD4PpmtfSLCxuUAZIy3uBWp/wjtmTkRR8/7IpU8J2jtny1x9K0LfwraxkFYl49qvvokHmqTGvAx0qaLSIlmDBB+VacVmqjoKtJABip1jANPC06lpaKjtv+PeL/cH8qkoqlqMPmREda4HWbNg7fIa5q50me4f5EI+tX9H0a7ibeWCr6HNdNCjKBmVcj1q3HdJF9+eGpjrlnCPnmjqtL4lsWOVlU446ilt/EdrI33v5Vpx6vbkffAzVuHUI5OmatJcKfWpRIDTg2aXNOoqK15tYv8AcFS0lVrqR0X5QD+FYGqOWHCJz/s1TUBFyEX8qglZwp2p9ABXM6i18ZjkSKO2Disi5N8eAZPzoh0u/uVPMnTuTTotJu4/kYMc1qWOiXHUlx+NdHp2kFSC7OT7muhtLMRjjNX44sCrCJipAuKdTqKitP8Aj1i/3BUtFQTpuUisi9tTtGFJxVXyAQOKnigjYYYUsulwzDDCoo/D1sOozVuDSIIz8oqR9Mty4O0ZqQWcSjAAqVIEXgYqVYxTwBTxRSiloqK1/wCPaL/cFS0U081RvcBDmsgzIGxn9aBOofg1eim4qXzjjOKpz6qYWwYz+dRx60JT93GPepX1QKm4CoE1tWbGP1q2mqA84qzDeh6spNmpFcGnA07NKKitf+PaL/cFS4pKqXt4luhJNcXrGvMXIVuK5a7150Y4f9afp+uO8oLycV0a60iRr+8GTVW+8UNENkTgt3rDu9euJMtv5+lZn9sXOSfMI5qz/wAJBc+TtL81SbWblW3CQ5q/Z+I52xuauo0rXd4AJ5+tdPZ36yqOea0YpgehqdZM1KHpwam2v/HtF/uCpCayNX1iOyQgctXAa74ndtxI/DNcZe67JKxCoB+NUWleb5iakSdo+hxT3vpv75p0F6ud0uW9ea04NbsocZs2c/7/AP8AWqS91y3mC7bPZx/e/wDrVW/tiLGPs361TuNQSTpDj8ahS9VDlU5+tX7fxA8eN0e76cVrWXi5onHyFR9c11Om+LoZQA2c10Vpq0MwBVq0Y7lW6GrCSg1La/8AHtF/uCqmqXy20JyecV5xr2p7yzMeK4TUrsyueazTya3NEsxO2CMg1ozaICCFH0rKuLBkU8dKzwTA+cZrQttXEXWNSR7Cn3WqG7YNsUYGOAKga6x/CKry3AbqKi87HagzZ7UhkpVlZehP51etNWuYCNsjYHbNdHpniudCA7H866zTvEyy7Qx612hnEFjGx7IP5VwviDUzI7fNwK4DV71pHIB4rDc5OaYa6Pw1eIkqhsV2yojqHHeqV9ZROCwHWuX1LTlBO0ViyWjBsDNXtOscoS5706e1G44NU5LbFQND703yjRso24pwFSJntV+zu5ImHzHFetaxqeLWNFPRB3rz/Wr/ABuA6/WuVnk3sTVc0w1LbTtBIGWu00XX4pIhFM2PrW4skcycOCD6Gq02l/aM4Oapt4blJ4FRS6UbdhGGwcc1QubTy+rVSaDOeRVaW3I6VXZSmQDULEjvTdxpwJqRCamTNdfqWop5K5k52iuTvJvNcnOaptiozimGmmgEqcg4q3Bqd3BxHMwFX4PFGpQ/dmJqZvGWrlcCcj8v8Koy67fyuWeYknvVeTUrqT70pNNF7P8A3zSfbJj1c03z3bqaNxPelFPWpUFTxirlyS4XLZ4qk61Ay1Cy1GRTSKSkooooopcUoFPUU8CpFWpkWrEaVKynYv0qArhskZFTNLBgfuO3NVJGiLEiPAqtLtPQYqEikxSYpMUYoxRilxSgU5VqRVqRVqVFqwiVYjjq9NEgjXCgcCs+RMHpVd1NQstQstRlaaVpMUmKTFGKUClApwWnqtSqtSKlTIlWY09qtRJ7VblTMa/SqMsdVZI6gdKiZKiZaYVppWk20m2jbShacFpwWpFSpkjqZY6mSKrUcdW4oquPF+7X/dFUpYqqSRVXeOoHjqJo6jKUwpSFKTZRspQlOCU8JUqpU6JU6R1YSOrUUVXIYfar7QfuU/3RVKaH2qlLD7VWkh9qrvFULRVE0VMMdMMdJ5dHl0ojp4jqRYqkWKp0jNTxxGrUcRq5DCavQwmrjD9wn+6KozDrVKWqslVnqB6iaozTDSUUoqRakWpFqwlWI6tRCrsQ6VfgFf/Z";
+  ['portraitMain','portraitGlitch','aboutPortrait'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.src=src;
+  });
+})();
+</script>
+</body>
+</html>
